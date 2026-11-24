@@ -424,6 +424,7 @@
     "sku": "AGS-NEG",
     "weightOz": 96,
     "hsCode": "8536.41",
+    "videoUrl": "https://youtu.be/mBd92WPPz50",
     "variantGroups": [
       {
         "name": "Signal Type",
@@ -538,7 +539,6 @@
           "unit": "in"
         }
       }
-    ],
-    "videoUrl": "https://youtu.be/mBd92WPPz50"
+    ]
   }
 ]
