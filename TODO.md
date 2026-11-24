@@ -232,8 +232,8 @@ per-dealer locking, or tiered bulk pricing ($250 for 10 units). Building a custo
       whether it's a GHL-side data issue or `scripts/fetch-products.mjs`
 - [x] `git init` + GitHub repo + Vercel git connection — done; `main` pushes auto-deploy (confirmed 2026-11-23)
 - [ ] Compress `fjsp-shop-hero.webp` (currently ~1MB) for faster homepage loads
-- [x] Auto-refresh so new GHL products show up without a manual rebuild: daily GitHub Action
-      (`sync-products-daily.yml`) commits to `main`, which deploys. Faster than daily is not built.
+- [x] Auto-refresh so new GHL products show up without a manual rebuild: GitHub Action every 15 min
+      (`sync-products.yml`) commits to `main`, which deploys.
 
 ## New homepage layout (2026-09-29) — follow-ups
 
@@ -250,8 +250,7 @@ per-dealer locking, or tiered bulk pricing ($250 for 10 units). Building a custo
 
 ## Client call (2026-09-29) — planning decisions
 
-- [x] GHL → site sync: built as a daily GitHub Action (see `docs/github-actions-daily-sync.md`).
-      Still open: a faster interval (the original plan was every 15 min).
+- [x] GHL → site sync: built as a GitHub Action every 15 min (see `docs/github-actions-product-sync.md`).
 - [ ] Stock / out-of-stock: GHL already supports this natively — confirmed by pulling a real
       product from his account. Each product has `trackProductInventory` (on/off) and each
       price has `availableQuantity` + `allowOutOfStockPurchases`. All 9 of his products

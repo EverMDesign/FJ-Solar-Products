@@ -11,7 +11,7 @@
 
 **Pushing to `main` deploys to production.** The Vercel project is connected to GitHub `EverMDesign/FJ-Solar-Products` (production branch `main`), and every push builds and publishes automatically (about 15 seconds). Confirmed 2026-11-23. Workflow: commit, `git push`, done. Check the result with `npx vercel ls`.
 
-The daily GHL product sync (`.github/workflows/sync-products-daily.yml`, see `docs/github-actions-daily-sync.md`) commits `products.json` to `main` when products change, and that push deploys too.
+The GHL product sync, every 15 minutes (`.github/workflows/sync-products.yml`, see `docs/github-actions-product-sync.md`), commits `products.json` to `main` when products change, and that push deploys too.
 
 **Manual CLI deploy (fallback only).** Not needed for normal work, and it uploads the working folder as it is on disk, including uncommitted files, so GitHub can end up behind production. Push to git first.
 

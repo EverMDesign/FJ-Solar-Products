@@ -29,7 +29,7 @@ GHL genuinely supports inventory tracking — confirmed by pulling a real produc
 
 ### The auto-refresh problem
 
-A scheduled GitHub Action (`.github/workflows/sync-products-daily.yml`, daily at 2 AM UTC) runs `fetch-products` and commits `products.json` to `main` if it changed. The push deploys the site (see `docs/deployment.md`). A price change in GHL can therefore take up to a day to show, unless someone runs the workflow by hand from the GitHub Actions tab. A faster interval is not built.
+A scheduled GitHub Action (`.github/workflows/sync-products.yml`, every 15 minutes) runs `fetch-products` and commits `products.json` to `main` if it changed. The push deploys the site (see `docs/deployment.md`). A price change in GHL shows within roughly 15-20 minutes (GitHub can delay scheduled runs). Run the workflow by hand from the GitHub Actions tab for an immediate refresh.
 
 ## Frontend: displaying products
 

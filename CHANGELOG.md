@@ -5,6 +5,7 @@ All notable changes to this project, newest first. Dates are when the work happe
 ## 2026-11-23 (Optional product video, mechanics only)
 
 ### Changed
+- GHL product sync now runs every 15 minutes instead of daily. Workflow renamed `sync-products.yml`, doc renamed `docs/github-actions-product-sync.md`. It only commits and deploys when `products.json` changed.
 - Docs corrected: the Vercel project is already connected to GitHub, so a push to `main` deploys to production. `docs/deployment.md`, `CLAUDE.md`, `TODO.md` and `docs/product-catalog.md` said deploys were manual and the repo wasn't on GitHub.
 
 ### Added
