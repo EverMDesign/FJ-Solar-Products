@@ -29,7 +29,7 @@ GHL genuinely supports inventory tracking — confirmed by pulling a real produc
 
 ### The auto-refresh problem
 
-Right now, if a price changes in GHL, the live site doesn't know until someone runs `fetch-products` and the site redeploys. Planned fix (not built): a scheduled GitHub Action checks GHL every 15 minutes and pings a Vercel Deploy Hook if anything changed. Blocked on this project being a git repo connected to GitHub.
+A scheduled GitHub Action (`.github/workflows/sync-products-daily.yml`, daily at 2 AM UTC) runs `fetch-products` and commits `products.json` to `main` if it changed. The push deploys the site (see `docs/deployment.md`). A price change in GHL can therefore take up to a day to show, unless someone runs the workflow by hand from the GitHub Actions tab. A faster interval is not built.
 
 ## Frontend: displaying products
 

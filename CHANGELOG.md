@@ -4,6 +4,9 @@ All notable changes to this project, newest first. Dates are when the work happe
 
 ## 2026-11-23 (Optional product video, mechanics only)
 
+### Changed
+- Docs corrected: the Vercel project is already connected to GitHub, so a push to `main` deploys to production. `docs/deployment.md`, `CLAUDE.md`, `TODO.md` and `docs/product-catalog.md` said deploys were manual and the repo wasn't on GitHub.
+
 ### Added
 - `ProductVideo.astro` + `src/lib/video.ts`: renders a responsive player for a product's `videoUrl` (YouTube, Vimeo, or .mp4/.webm), and renders nothing when there is no URL. Not placed on any page yet.
 - `fetch-products.mjs` now keeps a hand-set `videoUrl` across runs.

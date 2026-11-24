@@ -230,10 +230,10 @@ per-dealer locking, or tiered bulk pricing ($250 for 10 units). Building a custo
 - [ ] Look into the variance on different products showing from EverReach — some products
       appear inconsistently; needs investigation into the sync/fetch path before concluding
       whether it's a GHL-side data issue or `scripts/fetch-products.mjs`
-- [ ] `git init` this project + first commit — it still isn't a git repo
+- [x] `git init` + GitHub repo + Vercel git connection — done; `main` pushes auto-deploy (confirmed 2026-11-23)
 - [ ] Compress `fjsp-shop-hero.webp` (currently ~1MB) for faster homepage loads
-- [ ] Set up the auto-refresh timer so new GHL products show up without a manual rebuild:
-      Vercel Deploy Hook + a scheduled GitHub Actions ping (discussed, not built yet)
+- [x] Auto-refresh so new GHL products show up without a manual rebuild: daily GitHub Action
+      (`sync-products-daily.yml`) commits to `main`, which deploys. Faster than daily is not built.
 
 ## New homepage layout (2026-09-29) — follow-ups
 
@@ -250,9 +250,8 @@ per-dealer locking, or tiered bulk pricing ($250 for 10 units). Building a custo
 
 ## Client call (2026-09-29) — planning decisions
 
-- [ ] GHL → site sync: build the auto-refresh (GitHub Action checks GHL every 15 min,
-      pings a Vercel Deploy Hook if anything changed, site rebuilds). Needs `git init` done
-      first (see Housekeeping) since GitHub Actions needs a GitHub repo to run from.
+- [x] GHL → site sync: built as a daily GitHub Action (see `docs/github-actions-daily-sync.md`).
+      Still open: a faster interval (the original plan was every 15 min).
 - [ ] Stock / out-of-stock: GHL already supports this natively — confirmed by pulling a real
       product from his account. Each product has `trackProductInventory` (on/off) and each
       price has `availableQuantity` + `allowOutOfStockPurchases`. All 9 of his products

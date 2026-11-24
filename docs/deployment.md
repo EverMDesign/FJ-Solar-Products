@@ -9,15 +9,17 @@
 
 ## How a deploy actually happens (today)
 
-This repo is not connected to GitHub yet, so there's no git-push-to-deploy. Deploys are manual, via the Vercel CLI:
+**Pushing to `main` deploys to production.** The Vercel project is connected to GitHub `EverMDesign/FJ-Solar-Products` (production branch `main`), and every push builds and publishes automatically (about 15 seconds). Confirmed 2026-11-23. Workflow: commit, `git push`, done. Check the result with `npx vercel ls`.
+
+The daily GHL product sync (`.github/workflows/sync-products-daily.yml`, see `docs/github-actions-daily-sync.md`) commits `products.json` to `main` when products change, and that push deploys too.
+
+**Manual CLI deploy (fallback only).** Not needed for normal work, and it uploads the working folder as it is on disk, including uncommitted files, so GitHub can end up behind production. Push to git first.
 
 ```bash
-npx --yes vercel deploy --token <a full-account Vercel token> --prod --yes
+npx --yes vercel deploy --prod --yes
 ```
 
-(`npx` because global install failed here due to permissions — works fine either way.) First-time setup on a new machine needs `vercel link --token <token> --yes --project fj-solar-products` first, to connect the local folder to the existing Vercel project instead of creating a duplicate one.
-
-**Planned, not built**: connecting this repo to GitHub so pushes auto-deploy, and a scheduled GitHub Action for the GHL 15-minute sync (see `docs/product-catalog.md`). Blocked on `git init` — see `TODO.md`.
+First-time setup on a new machine needs `vercel link --yes --project fj-solar-products` to connect the local folder to the existing Vercel project instead of creating a duplicate one.
 
 ## Environment variables — what's real, what's still blank
 
