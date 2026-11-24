@@ -262,3 +262,14 @@ Meta Pixel Purchase event + documentation sprint: pixel now firing with order am
 **Status:** ✅ Complete
 
 ---
+
+## 2026-11-19 — 19:32
+
+CODE: Fixed Meta Pixel Purchase event in thank-you.astro - now fires only when order total is a number > 0 (was sending value 0, which Meta flagged as 'Value field is missing'), passes Authorize.net transId as eventID for de-duplication, and caps the fbq retry loop at 50 attempts. Build passed, changelog entry added, committed and pushed to main (ba6ff82); live on fjsolarproducts.com. VERIFIED: Meta Test Events showed Purchase with value 79.49 USD and event ID = transId. DISCUSSION: (1) Meta error came from the old WordPress site (faithfuljourneysolar.com) running two Meta plugins; client deactivated the plugin, WordPress is not used for purchases. (2) Real store URL is www.fjsolarproducts.com (apex 308-redirects to www); Test Events must use the www URL. (3) Duplicate Add to Cart in Test Events - code sends one init, one PageView, one AddToCart per click, so cause not found in code; needs Network tab check (count facebook.com/tr ev=AddToCart requests). SubscribedButtonClick is Meta automatic event. Automatic Advanced Matching is sending checkout form fields to Meta (can be disabled). (4) Meta Ads budgets explained: shared/campaign budget vs ad-set lifetime budget (450 lifetime = total cap over schedule, shared by all ads in that ad set). (5) Andrew's new-order emails landing in spam/Unverified: GHL sends via Mailgun as info@fjsolarproducts.com from e.fjsolarproducts.com. DNS found: two conflicting _dmarc records on root (p=none and p=quarantine) = invalid; root SPF only authorizes Microsoft 365. Recommended: delete plain p=none record and set the remaining one to p=none with rua, add leadconnectorhq and mailgun includes to root SPF, allow-list sender in M365, verify GHL sending domain, get full headers from Andrew. DNS changes not yet confirmed done. (5b) Email flow: Authorize.net webhook -> GHL contact + tags (fjsp-new-order etc.) + opportunity + ShipStation shipment -> EverReach workflow on tag sends new-order-alert to Andrew; thank-you and review-request emails have templates but no triggers.
+
+**Files:** src/pages/thank-you.astro, CHANGELOG.md
+
+**Status:** ✅ Complete
+**Next Steps:** Confirm DMARC/SPF DNS fixes in GoDaddy and re-test Andrew's inbox delivery; get full headers if still in spam; run Network tab check on duplicate AddToCart; optional server-side Conversions API in authorize-webhook.ts; confirm Vercel deploy is current
+
+---
