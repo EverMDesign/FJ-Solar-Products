@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import ProductVideo from '../../components/ProductVideo.astro';
 import products from '../../data/products.json';
 
 // Default variant selections per product
@@ -46,6 +47,11 @@ const gallery = product.images.length > 0 ? product.images : [product.image].fil
                 <img src={img} alt={product.name} class="w-full h-full object-contain" loading="lazy" />
               </div>
             ))}
+          </div>
+        )}
+        {product.videoUrl && (
+          <div class="mt-6">
+            <ProductVideo url={product.videoUrl} title={product.name} />
           </div>
         )}
       </div>

@@ -208,6 +208,9 @@ async function main() {
       // international carrier service), kept across every future run like `brand`.
       ...(previous?.hsCode ? { hsCode: previous.hsCode } : {}),
       ...(previous?.internationalShipping ? { internationalShipping: previous.internationalShipping } : {}),
+      // Optional product video (YouTube/Vimeo/.mp4 URL). GHL has no field for it — set by hand in
+      // products.json, kept across every future run. Empty/missing means no video is shown.
+      ...(previous?.videoUrl ? { videoUrl: previous.videoUrl } : {}),
       ...(variants.length > 0 ? { variantGroups, variants } : {}),
     });
   }

@@ -1,0 +1,29 @@
+---
+import { parseVideoUrl } from '../lib/video';
+
+interface Props {
+  url?: string | null;
+  title: string;
+}
+
+const { url, title } = Astro.props;
+const video = parseVideoUrl(url);
+---
+
+{video && (
+  <div class="aspect-video w-full overflow-hidden rounded border border-fj-sand bg-fj-navy-deep">
+    {video.kind === 'embed' ? (
+      <iframe
+        src={video.src}
+        title={`${title} video`}
+        class="h-full w-full"
+        loading="lazy"
+        allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+        allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"
+      ></iframe>
+    ) : (
+      <video src={video.src} class="h-full w-full" controls preload="metadata" playsinline></video>
+    )}
+  </div>
+)}

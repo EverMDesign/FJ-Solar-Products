@@ -17,7 +17,7 @@ That runs `scripts/fetch-products.mjs`, which:
 3. For each product, fetches full details + prices, picks the lowest price if there are several
 4. Writes the result to `src/data/products.json`
 
-**Fields preserved across runs** (the script won't overwrite these if they're already set): `brand` and `weightOz`. Everything else gets refreshed from GHL every run. This matters because:
+**Fields preserved across runs** (the script won't overwrite these if they're already set): `brand`, `weightOz`, `hsCode`, `internationalShipping`, and `videoUrl`. Everything else gets refreshed from GHL every run. This matters because:
 - `brand` defaults to `"Victron"` if the name contains "Victron", else `"FJ Solar"` — wrong guesses need a one-time manual fix in `products.json`, which then sticks
 - `weightOz` defaults to `16` (a placeholder) — real ShipStation rates depend on this being correct per product
 
@@ -53,5 +53,10 @@ Right now, if a price changes in GHL, the live site doesn't know until someone r
   currency: string;
   hasMultiplePrices: boolean;
   weightOz: number;          // for ShipStation — see caveat above
+  videoUrl?: string;         // optional; YouTube/Vimeo/.mp4 URL, set by hand. Missing = no video shown
 }
 ```
+
+## Product video
+
+Set `videoUrl` on a product in `src/data/products.json` (YouTube, Vimeo, or a direct .mp4/.webm link). `<ProductVideo url={product.videoUrl} title={product.name} />` (`src/components/ProductVideo.astro`) renders a responsive 16:9 player, or nothing at all when the URL is missing or unrecognized. URL parsing lives in `src/lib/video.ts`. YouTube uses the no-cookie domain and the iframe is lazy-loaded.

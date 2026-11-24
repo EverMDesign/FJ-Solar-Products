@@ -2,6 +2,12 @@
 
 All notable changes to this project, newest first. Dates are when the work happened, not a formal release schedule — this is a live site, not a versioned package.
 
+## 2026-11-23 (Optional product video, mechanics only)
+
+### Added
+- `ProductVideo.astro` + `src/lib/video.ts`: renders a responsive player for a product's `videoUrl` (YouTube, Vimeo, or .mp4/.webm), and renders nothing when there is no URL. Not placed on any page yet.
+- `fetch-products.mjs` now keeps a hand-set `videoUrl` across runs.
+
 ## 2026-11-18 (Meta Pixel Purchase value fix)
 
 ### Fixed
