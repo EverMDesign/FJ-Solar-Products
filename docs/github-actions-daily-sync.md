@@ -1,4 +1,4 @@
-# GitHub Actions Product Sync
+# GitHub Actions Daily Product Sync
 
 Automatically sync products from GoHighLevel to your site every day without manual intervention.
 
@@ -6,7 +6,7 @@ Automatically sync products from GoHighLevel to your site every day without manu
 
 ## What It Does
 
-Every **15 minutes**, a GitHub Actions workflow:
+Every day at **2 AM UTC** (10 PM EST), a GitHub Actions workflow:
 
 1. **Pulls products from GHL** — Fetches latest product data, pricing, SKU, shipping info
 2. **Updates `src/data/products.json`** — Saves to your repository
@@ -23,7 +23,7 @@ No manual work. Happens while you sleep.
 ### The Flow
 
 ```
-Every 15 minutes
+2 AM UTC Daily
      ↓
 GitHub Actions starts
      ↓
@@ -41,12 +41,12 @@ Products.json updated?
 
 ### The Workflow File
 
-Located at `.github/workflows/sync-products.yml`
+Located at `.github/workflows/sync-products-daily.yml`
 
 ```yaml
 on:
   schedule:
-    - cron: '*/15 * * * *'  # Every 15 minutes
+    - cron: '0 2 * * *'    # Daily at 2 AM UTC
   workflow_dispatch:       # Manual trigger anytime
 ```
 
@@ -65,7 +65,7 @@ on:
 ## Setup (One-Time)
 
 ### 1. Workflow File ✅
-Already created at `.github/workflows/sync-products.yml`
+Already created at `.github/workflows/sync-products-daily.yml`
 
 ### 2. GitHub Secrets ✅
 Set in repo Settings → Secrets and variables → Actions:
@@ -79,7 +79,7 @@ Set in repo Settings → Secrets and variables → Actions:
 
 ### 3. Vercel Deploy Hook ✅
 Created in Vercel dashboard → Settings → Deploy Hooks:
-- Name: "Product Sync"
+- Name: "Daily Product Sync"
 - Branch: `main`
 - Copy the URL → add as `VERCEL_DEPLOY_HOOK_URL` secret
 
@@ -87,14 +87,14 @@ Created in Vercel dashboard → Settings → Deploy Hooks:
 
 ## Using It
 
-### Automatic (every 15 minutes)
-Runs every 15 minutes. Nothing to do. GitHub can delay scheduled runs by a few minutes, so the real gap is sometimes longer. It only commits and deploys when `products.json` actually changed.
+### Automatic (Daily)
+Runs at 2 AM UTC every day. Nothing to do.
 
 ### Manual Trigger
 Anytime you want to sync immediately:
 
 1. Go to GitHub → Actions tab
-2. Click **"Sync Products"** (left sidebar)
+2. Click **"Sync Products Daily"** (left sidebar)
 3. Click **"Run workflow"** (top right)
 4. Select branch `main`
 5. Click **"Run workflow"**
@@ -103,7 +103,7 @@ Anytime you want to sync immediately:
 ### Check Results
 After workflow runs:
 
-1. Go to Actions tab → "Sync Products"
+1. Go to Actions tab → "Sync Products Daily"
 2. Click the run (green ✓ = success, red X = failed)
 3. Expand steps to see logs:
    - **"Fetch products from GHL"** — shows product count and any warnings
@@ -163,19 +163,18 @@ From GHL to `src/data/products.json`:
 Vercel serverless functions have read-only filesystems, so the sync button page (`/sync-ghl`) doesn't work in production. This workflow is the proper solution.
 
 ### One Sync Per Day
-Default is every 15 minutes (GitHub's minimum is 5). To change:
-- Edit `.github/workflows/sync-products.yml`
+Default is 2 AM UTC daily. To change:
+- Edit `.github/workflows/sync-products-daily.yml`
 - Change `cron: '0 2 * * *'` to your preferred time
 - Push to GitHub
 
 Cron format: `minute hour day month dayofweek`
-- `*/15 * * * *` = every 15 minutes
 - `0 2 * * *` = 2 AM UTC daily
 - `0 */6 * * *` = Every 6 hours
 - `0 0 * * 0` = Sundays at midnight UTC
 
 ### Rate Limits
-GHL API has rate limits. A 15-minute sync is well within them, but if you do multiple manual triggers, you might hit limits temporarily.
+GHL API has rate limits. Daily sync should be fine, but if you do multiple manual triggers, you might hit limits temporarily.
 
 ---
 
@@ -184,7 +183,7 @@ GHL API has rate limits. A 15-minute sync is well within them, but if you do mul
 ### Log History
 All syncs (successful or failed) are logged in GitHub Actions:
 - Go to Actions tab
-- Click "Sync Products"
+- Click "Sync Products Daily"
 - View all runs with timestamps and status
 
 ### Email Alerts
@@ -201,7 +200,7 @@ Anytime you want to verify products are current:
 
 ## Advanced: Customizing the Schedule
 
-Edit `.github/workflows/sync-products.yml`:
+Edit `.github/workflows/sync-products-daily.yml`:
 
 ```yaml
 on:
@@ -212,7 +211,6 @@ on:
 Examples:
 | Schedule | Cron |
 |----------|------|
-| Every 15 minutes | `*/15 * * * *` |
 | Daily 2 AM UTC | `0 2 * * *` |
 | Every 6 hours | `0 */6 * * *` |
 | Every 12 hours | `0 */12 * * *` |
@@ -231,7 +229,7 @@ A: Yes, change the cron schedule. But be mindful of GHL API rate limits.
 **Q: What if products.json doesn't change?**  
 A: Workflow still runs, but skips the commit/push/redeploy steps (saves bandwidth).
 
-**Q: Can I disable the schedule?**  
+**Q: Can I disable the daily schedule?**  
 A: Yes, comment out the `schedule` section in the workflow YAML. Manual trigger (`workflow_dispatch`) still works.
 
 **Q: Does it work if I'm offline?**  
@@ -250,5 +248,5 @@ A: No. Sync happens in the background, site stays live. Redeploy takes ~30 secon
 - ✅ Workflow set up and tested
 - ✅ GitHub Secrets configured
 - ✅ Vercel Deploy Hook created
-- 🔄 Wait for the next automatic run (within about 15 minutes)
-- 📊 Monitor in GitHub Actions tab → "Sync Products"
+- 🔄 Wait for first automatic run at 2 AM UTC tomorrow
+- 📊 Monitor in GitHub Actions tab → "Sync Products Daily"

@@ -1,8 +1,8 @@
-name: Sync Products
+name: Sync Products Daily
 
 on:
   schedule:
-    - cron: '*/15 * * * *'  # every 15 minutes (GitHub may delay scheduled runs by a few minutes)
+    - cron: '0 2 * * *'  # 2 AM UTC daily (10 PM EST)
   workflow_dispatch:      # Allow manual trigger from GitHub UI
 
 jobs:
@@ -50,7 +50,7 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add src/data/products.json
-          git commit -m "sync: product update from GHL"
+          git commit -m "sync: daily product update from GHL"
           git push
 
       - name: Trigger Vercel redeploy
