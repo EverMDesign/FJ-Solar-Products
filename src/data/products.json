@@ -1,5 +1,140 @@
 [
   {
+    "id": "6ab165ec791299e19f54c8e8",
+    "slug": "auto-generator-start-onboard-generators",
+    "name": "Auto Generator Start – Onboard Generators",
+    "brand": "FJ Solar",
+    "description": "<p>This interface box connects Victron devices to onboard generators. It interprets start/stop signals from Victron systems and converts them using four adjustable relays into signals the generator recognizes. By default, it sends negative signals; positive signal versions are available.</p><p>Key Features:</p><ul><li>No power cycling needed after unexpected shutdown</li><li>User-friendly operation</li><li>Weather-resistant IP65 enclosure</li><li>Compatible with 12v, 24v, and 48v systems</li><li>Works with Onan, NPS, RVMP, and marine generators</li></ul><p>Requirements: Victron Cerbo GX with SmartShunt or BMV-712; generator with two signal wires and negative wire.</p><p>Compatibility Notes: Negative signal works across all voltages. Positive signal typically 12vdc only. Onan QD3200 incompatible. RVMP and marine require modifications.</p>",
+    "image": "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/0430887f-b183-4a3c-8727-a8a8cf333e53.webp",
+    "images": [
+      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/0430887f-b183-4a3c-8727-a8a8cf333e53.webp",
+      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/d608da3b-adce-4882-96a1-12ec84804aa2.webp"
+    ],
+    "price": 269,
+    "priceLabel": "Negative / No",
+    "currency": "USD",
+    "hasMultiplePrices": true,
+    "sku": "AGS-NEG",
+    "weightOz": 96,
+    "hsCode": "8536.41",
+    "videoUrl": "https://youtu.be/mBd92WPPz50",
+    "variantGroups": [
+      {
+        "name": "Signal Type",
+        "options": [
+          "Negative",
+          "Positive (Pre Configured)",
+          "Positive (DIY)"
+        ]
+      },
+      {
+        "name": "WAGO Electrical Connectors",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "optionId": "6x7t35hksjc",
+        "name": "Negative / Yes",
+        "options": [
+          "Negative",
+          "Yes"
+        ],
+        "price": 278,
+        "weightOz": 96,
+        "dimensions": {
+          "length": 8,
+          "width": 6,
+          "height": 4,
+          "unit": "in"
+        }
+      },
+      {
+        "optionId": "a6xru89rt3",
+        "name": "Positive (Pre Configured) / Yes",
+        "options": [
+          "Positive (Pre Configured)",
+          "Yes"
+        ],
+        "price": 325,
+        "weightOz": 96,
+        "dimensions": {
+          "length": 8,
+          "width": 6,
+          "height": 4,
+          "unit": "in"
+        }
+      },
+      {
+        "optionId": "mpk5nnv29ul",
+        "name": "Positive (DIY) / Yes",
+        "options": [
+          "Positive (DIY)",
+          "Yes"
+        ],
+        "price": 278,
+        "weightOz": 96,
+        "dimensions": {
+          "length": 8,
+          "width": 6,
+          "height": 4,
+          "unit": "in"
+        }
+      },
+      {
+        "optionId": "6x7t35hksjc",
+        "name": "Negative / No",
+        "options": [
+          "Negative",
+          "No"
+        ],
+        "price": 269,
+        "weightOz": 96,
+        "dimensions": {
+          "length": 8,
+          "width": 6,
+          "height": 4,
+          "unit": "in"
+        }
+      },
+      {
+        "optionId": "a6xru89rt3",
+        "name": "Positive (Pre Configured) / No",
+        "options": [
+          "Positive (Pre Configured)",
+          "No"
+        ],
+        "price": 319,
+        "weightOz": 96,
+        "dimensions": {
+          "length": 8,
+          "width": 6,
+          "height": 4,
+          "unit": "in"
+        }
+      },
+      {
+        "optionId": "mpk5nnv29ul",
+        "name": "Positive (DIY) / No",
+        "options": [
+          "Positive (DIY)",
+          "No"
+        ],
+        "price": 269,
+        "weightOz": 96,
+        "dimensions": {
+          "length": 8,
+          "width": 6,
+          "height": 4,
+          "unit": "in"
+        }
+      }
+    ]
+  },
+  {
     "id": "6ab165f5c21f7bc9a548c123",
     "slug": "victron-multiplus-ii-external-fan-kit",
     "name": "Victron MultiPlus-II External Fan Kit",
@@ -405,140 +540,5 @@
     "hasMultiplePrices": false,
     "sku": "VIC-BAM030712000",
     "weightOz": 16
-  },
-  {
-    "id": "6ab165ec791299e19f54c8e8",
-    "slug": "auto-generator-start-onboard-generators",
-    "name": "Auto Generator Start – Onboard Generators",
-    "brand": "FJ Solar",
-    "description": "<p>This interface box connects Victron devices to onboard generators. It interprets start/stop signals from Victron systems and converts them using four adjustable relays into signals the generator recognizes. By default, it sends negative signals; positive signal versions are available.</p><p>Key Features:</p><ul><li>No power cycling needed after unexpected shutdown</li><li>User-friendly operation</li><li>Weather-resistant IP65 enclosure</li><li>Compatible with 12v, 24v, and 48v systems</li><li>Works with Onan, NPS, RVMP, and marine generators</li></ul><p>Requirements: Victron Cerbo GX with SmartShunt or BMV-712; generator with two signal wires and negative wire.</p><p>Compatibility Notes: Negative signal works across all voltages. Positive signal typically 12vdc only. Onan QD3200 incompatible. RVMP and marine require modifications.</p>",
-    "image": "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/0430887f-b183-4a3c-8727-a8a8cf333e53.webp",
-    "images": [
-      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/0430887f-b183-4a3c-8727-a8a8cf333e53.webp",
-      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/d608da3b-adce-4882-96a1-12ec84804aa2.webp"
-    ],
-    "price": 329,
-    "priceLabel": "Negative / No",
-    "currency": "USD",
-    "hasMultiplePrices": true,
-    "sku": "AGS-NEG",
-    "weightOz": 96,
-    "hsCode": "8536.41",
-    "videoUrl": "https://youtu.be/mBd92WPPz50",
-    "variantGroups": [
-      {
-        "name": "Signal Type",
-        "options": [
-          "Negative",
-          "Positive (Pre Configured)",
-          "Positive (DIY)"
-        ]
-      },
-      {
-        "name": "WAGO Electrical Connectors",
-        "options": [
-          "Yes",
-          "No"
-        ]
-      }
-    ],
-    "variants": [
-      {
-        "optionId": "6x7t35hksjc",
-        "name": "Negative / Yes",
-        "options": [
-          "Negative",
-          "Yes"
-        ],
-        "price": 338,
-        "weightOz": 96,
-        "dimensions": {
-          "length": 8,
-          "width": 6,
-          "height": 4,
-          "unit": "in"
-        }
-      },
-      {
-        "optionId": "a6xru89rt3",
-        "name": "Positive (Pre Configured) / Yes",
-        "options": [
-          "Positive (Pre Configured)",
-          "Yes"
-        ],
-        "price": 385,
-        "weightOz": 96,
-        "dimensions": {
-          "length": 8,
-          "width": 6,
-          "height": 4,
-          "unit": "in"
-        }
-      },
-      {
-        "optionId": "mpk5nnv29ul",
-        "name": "Positive (DIY) / Yes",
-        "options": [
-          "Positive (DIY)",
-          "Yes"
-        ],
-        "price": 338,
-        "weightOz": 96,
-        "dimensions": {
-          "length": 8,
-          "width": 6,
-          "height": 4,
-          "unit": "in"
-        }
-      },
-      {
-        "optionId": "6x7t35hksjc",
-        "name": "Negative / No",
-        "options": [
-          "Negative",
-          "No"
-        ],
-        "price": 329,
-        "weightOz": 96,
-        "dimensions": {
-          "length": 8,
-          "width": 6,
-          "height": 4,
-          "unit": "in"
-        }
-      },
-      {
-        "optionId": "a6xru89rt3",
-        "name": "Positive (Pre Configured) / No",
-        "options": [
-          "Positive (Pre Configured)",
-          "No"
-        ],
-        "price": 379,
-        "weightOz": 96,
-        "dimensions": {
-          "length": 8,
-          "width": 6,
-          "height": 4,
-          "unit": "in"
-        }
-      },
-      {
-        "optionId": "mpk5nnv29ul",
-        "name": "Positive (DIY) / No",
-        "options": [
-          "Positive (DIY)",
-          "No"
-        ],
-        "price": 329,
-        "weightOz": 96,
-        "dimensions": {
-          "length": 8,
-          "width": 6,
-          "height": 4,
-          "unit": "in"
-        }
-      }
-    ]
   }
 ]
