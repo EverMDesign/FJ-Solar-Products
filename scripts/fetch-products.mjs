@@ -7,6 +7,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { formatDescription } from './format-description.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -85,46 +86,6 @@ async function getPrices(id) {
   const data = await res.json();
   if (!res.ok) throw new Error(`Get prices for ${id} failed: ${JSON.stringify(data)}`);
   return data.prices || [];
-}
-
-// Convert bullet points to proper HTML lists - handles both plain text and HTML
-function formatDescription(text) {
-  if (!text || !text.includes('•')) return text;
-
-  const lines = text.split('\n');
-  let result = [];
-  let inList = false;
-  let listItems = [];
-
-  lines.forEach((line) => {
-    const trimmed = line.trim();
-
-    if (trimmed.startsWith('•')) {
-      // Start list if needed and collect item
-      if (!inList) {
-        inList = true;
-        listItems = [];
-      }
-      const itemText = trimmed.substring(1).trim();
-      listItems.push(itemText);
-    } else if (trimmed && inList) {
-      // End list and add regular content
-      result.push(`<ul>${listItems.map(item => `<li>${item}</li>`).join('')}</ul>`);
-      inList = false;
-      listItems = [];
-      result.push(`<p>${trimmed}</p>`);
-    } else if (trimmed) {
-      // Regular content
-      result.push(`<p>${trimmed}</p>`);
-    }
-  });
-
-  // Close any open list
-  if (inList && listItems.length > 0) {
-    result.push(`<ul>${listItems.map(item => `<li>${item}</li>`).join('')}</ul>`);
-  }
-
-  return result.join('');
 }
 
 async function main() {

@@ -18,6 +18,16 @@ No manual work. Happens while you sleep.
 
 ---
 
+## Sync Now Button
+
+The client can publish changes without waiting for the daily run: the banner admin page (`/banner-ctrl-9f3k7q2z?locationId=...`) has a **Sync Now** button. It calls `POST /api/sync`, which checks the GHL location ID and then starts this workflow on `main`. It refuses while a run is active or within 3 minutes of the last one.
+
+Setup: a GitHub fine-grained token limited to this repository with **Actions: Read and write**, saved in Vercel as `GITHUB_SYNC_TOKEN` (Production). Redeploy after adding it. When the token expires the button shows "Could not start the update", so renew it then.
+
+The scheduled run is not punctual. GitHub often starts it many hours after 2 AM UTC and can skip a day.
+
+---
+
 ## How It Works
 
 ### The Flow

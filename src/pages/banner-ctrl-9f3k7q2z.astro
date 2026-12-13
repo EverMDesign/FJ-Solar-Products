@@ -18,7 +18,7 @@ if (!LOCATION_ID || providedId !== LOCATION_ID) {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Site Banner</title>
+    <title>Website Controls</title>
   </head>
   <body class="bg-fj-cream min-h-screen py-10 px-4">
     <img src="/images/FJSP-Logo-Full-Color.png" alt="Faithful Journey Solar" class="h-10 mx-auto mb-6 block" />
@@ -76,6 +76,21 @@ if (!LOCATION_ID || providedId !== LOCATION_ID) {
         </button>
         <p id="banner-status" class="text-sm text-center"></p>
       </form>
+    </div>
+
+    <div class="max-w-[520px] mx-auto mt-6 bg-white border border-fj-sand rounded p-8">
+      <h2 class="font-heading font-extrabold uppercase text-xl text-fj-navy mb-1">Update Website Now</h2>
+      <p class="text-sm text-fj-navy/60 mb-6">
+        Changed a price or description? Save the product first, then click to publish it.
+      </p>
+      <button
+        type="button"
+        id="sync-btn"
+        class="w-full bg-fj-gold hover:bg-transparent border-2 border-fj-gold text-fj-navy hover:text-fj-gold font-heading font-bold uppercase tracking-wide text-sm px-7 py-3.5 rounded transition-colors disabled:opacity-50"
+      >
+        Sync Now
+      </button>
+      <p id="sync-status" class="text-sm text-center mt-4" role="status"></p>
     </div>
 
     <script>
@@ -159,6 +174,33 @@ if (!LOCATION_ID || providedId !== LOCATION_ID) {
       });
 
       load();
+
+      const syncBtn = document.getElementById('sync-btn') as HTMLButtonElement;
+      const syncStatusEl = document.getElementById('sync-status')!;
+
+      syncBtn.addEventListener('click', async () => {
+        syncBtn.disabled = true;
+        syncBtn.textContent = 'Starting…';
+        syncStatusEl.textContent = '';
+
+        try {
+          const res = await fetch('/api/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ locationId }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+          syncStatusEl.textContent = data.message;
+          syncStatusEl.className = 'text-sm text-center mt-4 text-fj-green';
+        } catch (err) {
+          syncStatusEl.textContent = err instanceof Error ? err.message : 'Something went wrong.';
+          syncStatusEl.className = 'text-sm text-center mt-4 text-red-600';
+        } finally {
+          syncBtn.disabled = false;
+          syncBtn.textContent = 'Sync Now';
+        }
+      });
     </script>
   </body>
 </html>

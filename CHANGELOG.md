@@ -2,6 +2,14 @@
 
 All notable changes to this project, newest first. Dates are when the work happened, not a formal release schedule — this is a live site, not a versioned package.
 
+## 2026-12-12 (Sync Now button, bullet formatting)
+
+### Added
+- "Sync Now" button on the banner admin page (`/banner-ctrl-9f3k7q2z`), backed by `/api/sync`, which starts the product sync workflow on demand. Needs `GITHUB_SYNC_TOKEN` in Vercel. See `docs/github-actions-daily-sync.md`.
+
+### Fixed
+- Typed "•" bullets now become a list even when GHL sends them inside HTML or several to a line, and paragraphs are no longer wrapped twice. Moved to `scripts/format-description.mjs`.
+
 ## 2026-11-23 (Optional product video, mechanics only)
 
 ### Changed
