@@ -33,8 +33,16 @@ export const POST: APIRoute = async ({ request }) => {
     const runsRes = await fetch(`${WORKFLOW_API}/runs?per_page=1`, { headers });
     if (!runsRes.ok) throw new Error(`List runs ${runsRes.status}: ${await runsRes.text()}`);
     const last = (await runsRes.json()).workflow_runs?.[0];
-    if (last && (last.status !== 'completed' || Date.now() - Date.parse(last.created_at) < COOLDOWN_MS)) {
-      return reply(429, { error: 'An update was just started. Wait a few minutes, then try again.' });
+    if (last) {
+      const waitMs = COOLDOWN_MS - (Date.now() - Date.parse(last.created_at));
+      const minutes = Math.ceil(waitMs / 60000);
+      if (waitMs > 0) {
+        const unit = minutes === 1 ? 'minute' : 'minutes';
+        return reply(429, { error: `An update was just started. Try again in ${minutes} ${unit}.` });
+      }
+      if (last.status !== 'completed') {
+        return reply(429, { error: 'An update is still running. Try again in 1 minute.' });
+      }
     }
 
     const res = await fetch(`${WORKFLOW_API}/dispatches`, {
