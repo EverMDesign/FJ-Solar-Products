@@ -1,5 +1,73 @@
 [
   {
+    "id": "6ab165f5c21f7bc9a548c123",
+    "slug": "victron-multiplus-ii-external-fan-kit",
+    "name": "Victron MultiPlus-II External Fan Kit",
+    "brand": "FJ Solar",
+    "description": "<p>This cooling enhancement kit improves airflow through Victron MultiPlus-II inverter/charger unit. When horizontal placement becomes necessary in tight spaces, it can disrupt the intended airflow and reduce cooling efficiency. This kit compensates by improving circulation. The system integrates with one of the inverter's internal relays, allowing external fans to operate automatically synchronized with internal fan activity.</p><p><strong>Included Components:</strong></p><ul><li>Two 80mm fans</li><li>Two fan guards</li><li>Two ABS fan mounting adapters</li><li>Mounting hardware</li><li>Programming assistance</li></ul><p><strong>Compatible Models:</strong></p><ul><li>Victron MultiPlus-II 12/3000-120</li><li>Victron MultiPlus-II 24/3000-70</li><li>Victron MultiPlus-II 12/4k-160</li><li>Victron MultiPlus-II 12/3000-120 2x120v</li><li>Victron MultiPlus-II 24/3000-70 2x120v</li><li>Victron MultiPlus-II 12/4k-160 2x120v</li></ul>",
+    "image": "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/f96623e0-96cc-443e-8f43-352e1d6fd127.webp",
+    "images": [
+      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/f96623e0-96cc-443e-8f43-352e1d6fd127.webp",
+      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/b5c034fd-7e82-4e3a-b22a-7bba05606e9a.webp",
+      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/fb0dc43e-07dd-4a58-8177-458b3fb6fe93.webp",
+      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/dc736f30-2936-4ac6-b71d-77265961a9a0.webp",
+      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/168ed4dd-ea2e-47c1-bdbc-6816be7bb7d7.webp",
+      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/e2af19ad-3770-4f7a-825d-6cd3eabf89d2.webp",
+      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/1496e9f5-8bcf-4b50-9dea-69ae64665e30.webp"
+    ],
+    "price": 69.99,
+    "priceLabel": "12v",
+    "currency": "USD",
+    "hasMultiplePrices": true,
+    "sku": "EXT-FAN-12V",
+    "weightOz": 10,
+    "hsCode": "8414.59.15",
+    "internationalShipping": {
+      "service": "usps_first_class_international"
+    },
+    "variantGroups": [
+      {
+        "name": "Voltage",
+        "options": [
+          "12v",
+          "24v"
+        ]
+      }
+    ],
+    "variants": [
+      {
+        "optionId": "wc92d8ztob8",
+        "name": "12v",
+        "options": [
+          "12v"
+        ],
+        "price": 69.99,
+        "weightOz": 10,
+        "dimensions": {
+          "length": 10,
+          "width": 6,
+          "height": 3,
+          "unit": "in"
+        }
+      },
+      {
+        "optionId": "b8t4liiqrwc",
+        "name": "24v",
+        "options": [
+          "24v"
+        ],
+        "price": 69.99,
+        "weightOz": 10,
+        "dimensions": {
+          "length": 10,
+          "width": 6,
+          "height": 3,
+          "unit": "in"
+        }
+      }
+    ]
+  },
+  {
     "id": "6ab165ec791299e19f54c8e8",
     "slug": "auto-generator-start-onboard-generators",
     "name": "Auto Generator Start – Onboard Generators",
@@ -129,74 +197,6 @@
           "length": 8,
           "width": 6,
           "height": 4,
-          "unit": "in"
-        }
-      }
-    ]
-  },
-  {
-    "id": "6ab165f5c21f7bc9a548c123",
-    "slug": "victron-multiplus-ii-external-fan-kit",
-    "name": "Victron MultiPlus-II External Fan Kit",
-    "brand": "FJ Solar",
-    "description": "<p>This cooling enhancement kit improves airflow through Victron MultiPlus-II inverter/charger unit. When horizontal placement becomes necessary in tight spaces, it can disrupt the intended airflow and reduce cooling efficiency. This kit compensates by improving circulation. The system integrates with one of the inverter's internal relays, allowing external fans to operate automatically synchronized with internal fan activity.</p><p><strong>Included Components:</strong></p><ul><li>Two 80mm fans</li><li>Two fan guards</li><li>Two ABS fan mounting adapters</li><li>Mounting hardware</li><li>Programming assistance</li></ul><p><strong>Compatible Models:</strong></p><ul><li>Victron MultiPlus-II 12/3000-120</li><li>Victron MultiPlus-II 24/3000-70</li><li>Victron MultiPlus-II 12/4k-160</li><li>Victron MultiPlus-II 12/3000-120 2x120v</li><li>Victron MultiPlus-II 24/3000-70 2x120v</li><li>Victron MultiPlus-II 12/4k-160 2x120v</li></ul>",
-    "image": "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/f96623e0-96cc-443e-8f43-352e1d6fd127.webp",
-    "images": [
-      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/f96623e0-96cc-443e-8f43-352e1d6fd127.webp",
-      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/b5c034fd-7e82-4e3a-b22a-7bba05606e9a.webp",
-      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/fb0dc43e-07dd-4a58-8177-458b3fb6fe93.webp",
-      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/dc736f30-2936-4ac6-b71d-77265961a9a0.webp",
-      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/168ed4dd-ea2e-47c1-bdbc-6816be7bb7d7.webp",
-      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/e2af19ad-3770-4f7a-825d-6cd3eabf89d2.webp",
-      "https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/1496e9f5-8bcf-4b50-9dea-69ae64665e30.webp"
-    ],
-    "price": 69.99,
-    "priceLabel": "12v",
-    "currency": "USD",
-    "hasMultiplePrices": true,
-    "sku": "EXT-FAN-12V",
-    "weightOz": 10,
-    "hsCode": "8414.59.15",
-    "internationalShipping": {
-      "service": "usps_first_class_international"
-    },
-    "variantGroups": [
-      {
-        "name": "Voltage",
-        "options": [
-          "12v",
-          "24v"
-        ]
-      }
-    ],
-    "variants": [
-      {
-        "optionId": "wc92d8ztob8",
-        "name": "12v",
-        "options": [
-          "12v"
-        ],
-        "price": 69.99,
-        "weightOz": 10,
-        "dimensions": {
-          "length": 10,
-          "width": 6,
-          "height": 3,
-          "unit": "in"
-        }
-      },
-      {
-        "optionId": "b8t4liiqrwc",
-        "name": "24v",
-        "options": [
-          "24v"
-        ],
-        "price": 69.99,
-        "weightOz": 10,
-        "dimensions": {
-          "length": 10,
-          "width": 6,
-          "height": 3,
           "unit": "in"
         }
       }
