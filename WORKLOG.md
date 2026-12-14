@@ -273,3 +273,14 @@ CODE: Fixed Meta Pixel Purchase event in thank-you.astro - now fires only when o
 **Next Steps:** Confirm DMARC/SPF DNS fixes in GoDaddy and re-test Andrew's inbox delivery; get full headers if still in spam; run Network tab check on duplicate AddToCart; optional server-side Conversions API in authorize-webhook.ts; confirm Vercel deploy is current
 
 ---
+
+## 2026-12-13 — 19:59
+
+Investigated GHL daily sync: client changes were arriving late because GitHub starts the 2 AM UTC cron many hours late (Dec 3 skipped entirely); price and description updates had synced. Added a Sync Now button to the banner admin page (/api/sync starts the sync workflow, 3 min cooldown showing minutes left; GITHUB_SYNC_TOKEN set in Vercel Production). Fixed typed bullet lists in product descriptions. Tested on live: sync run succeeded, repeat click and wrong ID refused.
+
+**Files:** src/pages/api/sync.ts, src/pages/banner-ctrl-9f3k7q2z.astro, scripts/format-description.mjs, scripts/fetch-products.mjs, src/data/products.json, docs/github-actions-daily-sync.md, CHANGELOG.md
+
+**Status:** ✅ Complete
+**Next Steps:** Rename GHL menu item to Website Controls; confirm GITHUB_SYNC_TOKEN expiry (30-day default was Jan 11, 2027); client to add line breaks before Requirements and Compatibility Notes; open issues: no failure alerts or product-count guard, variant order churn, redundant deploy hook, placeholder weights on 5 products
+
+---
