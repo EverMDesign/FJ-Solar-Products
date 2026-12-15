@@ -2,6 +2,11 @@
 
 All notable changes to this project, newest first. Dates are when the work happened, not a formal release schedule — this is a live site, not a versioned package.
 
+## 2026-12-15 (Refunds & Returns page)
+
+### Added
+- `/refund_returns` page with the refund and returns policy (copied from the main faithfuljourneysolar.com page), linked from the footer in `Layout.astro`.
+
 ## 2026-12-12 (Sync Now button, bullet formatting)
 
 ### Added
