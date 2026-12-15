@@ -7,6 +7,9 @@ All notable changes to this project, newest first. Dates are when the work happe
 ### Added
 - `/refund_returns` page with the refund and returns policy (copied from the main faithfuljourneysolar.com page), linked from the footer in `Layout.astro`.
 
+### Changed
+- Return address on `/refund_returns` is now 14305 Lelani Dr, Weeki Wachee, FL 34614 (was 14130 SW 19th Pl, Ocala, FL 34481).
+
 ## 2026-12-12 (Sync Now button, bullet formatting)
 
 ### Added
