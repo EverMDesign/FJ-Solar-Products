@@ -38,7 +38,7 @@ import Layout from '../layouts/Layout.astro';
             <span id="cart-total" class="font-bold">$0.00</span>
           </div>
 
-          <div id="coupon-section" class="hidden mt-6">
+          <div id="coupon-section" class="mt-6">
             <form id="coupon-form" class="flex gap-2" novalidate>
               <label for="coupon-input" class="sr-only">Promo code</label>
               <input
@@ -192,13 +192,6 @@ import Layout from '../layouts/Layout.astro';
     //   fail: { valid: false, error }
     type AppliedCoupon = { code: string; description: string; discountCents: number; email: string };
     let appliedCoupon: AppliedCoupon | null = null;
-
-    // TEMPORARY test flag: the promo box is hidden from customers until the first real coupon order
-    // is verified. Open /cart/?promo=1 to reveal it (remembered for this tab). Delete this block
-    // and the `hidden` class on #coupon-section to launch coupons for everyone.
-    if (new URLSearchParams(location.search).get('promo') === '1') sessionStorage.setItem('fj-promo', '1');
-    const promoEnabled = sessionStorage.getItem('fj-promo') === '1';
-    if (promoEnabled) document.getElementById('coupon-section')!.classList.remove('hidden');
 
     const couponForm = document.getElementById('coupon-form') as HTMLFormElement;
     const couponInput = document.getElementById('coupon-input') as HTMLInputElement;
@@ -561,7 +554,7 @@ import Layout from '../layouts/Layout.astro';
     // Restore a code applied earlier in this tab (e.g. after a reload or coming back from checkout).
     try {
       const saved = JSON.parse(sessionStorage.getItem('fj-applied-coupon') || 'null');
-      if (promoEnabled && saved?.code && getCart().length > 0) {
+      if (saved?.code && getCart().length > 0) {
         requestCoupon(saved.code, saved.email || '')
           .then(setAppliedCoupon)
           .catch(() => sessionStorage.removeItem('fj-applied-coupon'));

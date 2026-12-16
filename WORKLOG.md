@@ -302,7 +302,7 @@ Built GHL-backed coupons end to end and shipped them to production hidden behind
 
 **Files:** src/lib/coupons.ts, src/pages/api/validate-coupon.ts, src/pages/api/create-authorize-session.ts, src/pages/api/authorize-webhook.ts, src/pages/cart.astro, src/pages/checkout.astro, Email_Templates/*.html, docs/coupons.md, docs/coupons-client-guide.md, docs/custom-fields-system.md, docs/ghl-coupon-integration-plan.md, CHANGELOG.md, REVISIT.md
 
-**Status:** ✅ Complete (live, promo box hidden behind flag)
-**Next Steps:** Paste updated templates into GHL (thank-you + new-order alert need the coupon row and billing ZIP; all four need the dark-mode CSS) and re-test the dark-mode header on a phone; delete test ShipStation shipment se-558960108 and the test opportunity; optional second test order to see the coupon row/billing ZIP in real emails; test empty productIds, odd-cent rounding, mobile promo layout, a Florida-taxed coupon order; decide on 2MHLU5M once-per-customer; fix cart's displayed tax (still undiscounted); remove the ?promo=1 flag to launch (delete the flag block in cart.astro + `hidden` on #coupon-section); fix `.env.local` PIT_TOKEN placeholder
+**Status:** ✅ Complete (live; `?promo=1` flag removed later the same day, promo box now public)
+**Next Steps:** Paste updated templates into GHL (thank-you + new-order alert need the coupon row and billing ZIP; all four need the dark-mode CSS) and re-test the dark-mode header on a phone; delete test ShipStation shipment se-558960108 and the test opportunity; optional second test order to see the coupon row/billing ZIP in real emails; test empty productIds, odd-cent rounding, mobile promo layout, a Florida-taxed coupon order; decide on 2MHLU5M once-per-customer; fix cart's displayed tax (still undiscounted); fix `.env.local` PIT_TOKEN placeholder
 
 ---

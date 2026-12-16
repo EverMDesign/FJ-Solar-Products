@@ -6,9 +6,9 @@ Items to address in future sessions.
 
 ## Coupons — GHL product-limited coupons (2026-12-15, built 2026-12-16)
 
-Built and live behind `/cart/?promo=1`; see `docs/coupons.md` (technical) and `docs/coupons-client-guide.md` (client). Verified on a real order 2026-12-16. Open items:
+Built and live for all customers; see `docs/coupons.md` (technical) and `docs/coupons-client-guide.md` (client). Verified on a real order 2026-12-16. Open items:
 
-- [ ] **Launch:** remove the `?promo=1` flag (flag block in `cart.astro` + `hidden` on `#coupon-section`) once Andrew is ready.
+- [x] **Launched 2026-12-16:** `?promo=1` flag removed; promo box is public.
 - [ ] **Paste updated templates into GHL** (coupon row + billing ZIP in thank-you and new-order alert; dark-mode CSS in all four) and confirm the phone dark-mode header; then optionally a second test order to see the coupon row and billing ZIP in real emails.
 - [ ] **Clean up the test order:** delete ShipStation shipment `se-558960108` and the test opportunity; remove the `coupon-used:fandis` tag from the test contact if retesting.
 - [ ] **Confirm what an empty `productIds` means** (presumably all products); the client guide tells Andrew to always pick products.

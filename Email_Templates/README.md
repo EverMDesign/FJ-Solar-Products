@@ -7,6 +7,8 @@ Three HTML templates, built to the brand style guide (`fj-navy` #060E1A, `fj-gre
 | `new-order-alert.html` | Andrew (internal) | Payment captured / Opportunity created |
 | `order-thank-you.html` | Customer | Order marked complete |
 | `review-request-followup.html` | Customer | ~2–3 weeks after order completion |
+| `auto-gen-purchase-email.html` | Customer | Auto Generator Start purchase (doc/video links are still placeholders) |
+| `fan-kit-purchase-email.html` | Customer | External Fan Kit purchase (real manual + video links, synced from the live GHL copy 2026-12-16) |
 
 ## Before importing into EverReach
 

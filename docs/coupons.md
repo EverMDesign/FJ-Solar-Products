@@ -12,7 +12,7 @@ Last updated 2026-12-16 (webhook step added). Status of each part is marked **Bu
 
 ## 1. What customers see (Built)
 
-> **Temporarily hidden.** Until the first real coupon order is verified, the promo box only shows on `/cart/?promo=1` (remembered for that tab). To launch, delete the flag block near the top of the `<script>` in `cart.astro` and the `hidden` class on `#coupon-section`.
+> **Live for all customers since 2026-12-16.** (It was hidden behind `/cart/?promo=1` during testing; that flag has been removed.)
 
 On `/cart/` the totals box has a **Promo code** field under the Total row.
 
@@ -242,7 +242,7 @@ Still to test:
 
 **Let a customer reuse a once-per-customer code:** remove the contact's `coupon-used:<code lowercase>` tag in EverReach. The next check passes.
 
-**Launch coupons to all customers:** the promo box is hidden unless the cart URL has `?promo=1` (remembered per tab in `sessionStorage` `fj-promo`). To launch, delete the flag block near the top of the cart `<script>` in `src/pages/cart.astro` (the `fj-promo` lines and the `promoEnabled` gate on restoring a saved coupon) and remove the `hidden` class from `#coupon-section`. Then push to `main`.
+**Hide coupons again (emergency off switch):** add the `hidden` class back to `#coupon-section` in `src/pages/cart.astro` and push. Faster, no deploy: set the coupons to inactive in EverReach (customers then see "not valid"; up to 5 minutes).
 
 **Emails need the live GHL templates updated.** The templates in `Email_Templates/` are repo copies; the live ones in GHL are separate. They need `{{contact.order_coupon_row}}` (above the Shipping row) and `{{contact.order_billing_zip}}`, plus the dark-mode `<style>` additions. Fields written by the webhook on every order: `Order Coupon Row` (`YS7A3uphO3pglz07BmGM`) and `Order Billing Zip` (`BUut5FpeNU3E4dgPU2bO`); see `custom-fields-system.md`.
 
