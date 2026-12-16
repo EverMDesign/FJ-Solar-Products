@@ -2,7 +2,7 @@
 
 All notable changes to this project, newest first. Dates are when the work happened, not a formal release schedule — this is a live site, not a versioned package.
 
-## 2026-12-16 (Coupon UI on /cart/)
+## 2026-12-16 (Coupons: GHL-backed, cart UI, webhook, emails)
 
 ### Added
 - Promo code field on `/cart/`: Apply button, error line, applied-code chip with Remove, and a "Discount (CODE)" row between Subtotal and Shipping. Code is kept in `sessionStorage` (`fj-applied-coupon`), re-checked whenever the cart changes, and passed to checkout as `couponCode` in `fj-checkout-session`.
@@ -15,6 +15,8 @@ All notable changes to this project, newest first. Dates are when the work happe
 - Order emails also show the **Billing ZIP** (customer email and Andrew's alert): new GHL field `Order Billing Zip` (`contact.order_billing_zip`), written by the webhook on every order from `billTo.zip`. Add `{{contact.order_billing_zip}}` to the live templates (see `Email_Templates/`).
 - Email templates hardened for phone dark mode (header/footer/hero/button cells turned light): `color-scheme` metas, `bgcolor` + gradient on the navy/green cells, and `prefers-color-scheme` / `[data-ogsb]` overrides. Live GHL templates need the same changes pasted in. Not verified across real mail apps.
 - `Email_Templates/new-order-alert.html` synced with the live GHL alert (the live one has no ShipStation / View-in-EverReach button row, so it was removed here), plus the coupon row, billing zip and dark-mode fixes (gold banner included).
+- `docs/coupons-client-guide.md`: plain-language guide for Andrew/the team on how to create coupons in EverReach and what each setting does on the site.
+- Shipped to production in `e2bab67` (coupons) and `cf6ffb5` (emails, billing ZIP, dark mode). Promo box stays hidden behind `?promo=1`.
 - **Test flag:** the promo box on `/cart/` is hidden unless the URL has `?promo=1` (remembered per tab via `sessionStorage` `fj-promo`) until the first real coupon order is verified. Remove the flag block in `cart.astro` and the `hidden` class on `#coupon-section` to launch.
 
 ### Coupon backend (GHL is the source of truth)

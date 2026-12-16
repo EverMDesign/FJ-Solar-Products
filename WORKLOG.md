@@ -295,3 +295,14 @@ Added Refunds & Returns page (/refund_returns, policy copied from main site) wit
 **Next Steps:** Build coupon validation against GHL (productIds, usageLimit, limitPerCustomer, dates, status), server re-check in create-authorize-session, redemption counting in webhook; fix coupon docs conflict; update return address on old faithfuljourneysolar.com page
 
 ---
+
+## 2026-12-16 — 12:16
+
+Built GHL-backed coupons end to end and shipped them to production hidden behind `/cart/?promo=1`. `src/lib/coupons.ts` reads GHL coupons (productIds, dates, status, usageLimit, limitPerCustomer); `percentage` = % off every eligible unit, `amount` = $ off one unit per order; `/api/validate-coupon` drives the cart UI and `create-authorize-session.ts` re-prices server-side (tax on the discounted subtotal). Once-per-customer follows GHL's `limitPerCustomer`, keyed by email; the cart asks for an email only for those codes and the card page's email field is hidden. The coupon rides to the webhook in Authorize.net `order.description` ("Promo CODE (-$X.XX)"); the webhook tags the contact `coupon-used:<code>`, adds a Coupon line to the GHL note, sets ShipStation `internal_notes`, and sends the price actually paid. Verified on a real order (transaction voided): marker returned, tag and notes landed, repeat with same email refused. Order emails: new GHL fields Order Coupon Row and Order Billing Zip, written on every order (blank when none); templates gained the coupon row, billing ZIP and dark-mode hardening, and were synced to the live GHL copies (live thank-you lacks step 3; live alert lacks the button row). New docs: `docs/coupons.md` rewritten, `docs/coupons-client-guide.md` added.
+
+**Files:** src/lib/coupons.ts, src/pages/api/validate-coupon.ts, src/pages/api/create-authorize-session.ts, src/pages/api/authorize-webhook.ts, src/pages/cart.astro, src/pages/checkout.astro, Email_Templates/*.html, docs/coupons.md, docs/coupons-client-guide.md, docs/custom-fields-system.md, docs/ghl-coupon-integration-plan.md, CHANGELOG.md, REVISIT.md
+
+**Status:** ✅ Complete (live, promo box hidden behind flag)
+**Next Steps:** Paste updated templates into GHL (thank-you + new-order alert need the coupon row and billing ZIP; all four need the dark-mode CSS) and re-test the dark-mode header on a phone; delete test ShipStation shipment se-558960108 and the test opportunity; optional second test order to see the coupon row/billing ZIP in real emails; test empty productIds, odd-cent rounding, mobile promo layout, a Florida-taxed coupon order; decide on 2MHLU5M once-per-customer; fix cart's displayed tax (still undiscounted); remove the ?promo=1 flag to launch (delete the flag block in cart.astro + `hidden` on #coupon-section); fix `.env.local` PIT_TOKEN placeholder
+
+---

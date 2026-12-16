@@ -4,6 +4,8 @@ Promo codes on the FJ Solar store. **GoHighLevel (GHL) is the source of truth**:
 
 Last updated 2026-12-16 (webhook step added). Status of each part is marked **Built**, **Planned** or **Untested** so nobody assumes more than exists.
 
+> Client-facing version (how Andrew creates coupons and what each GHL setting does): [`coupons-client-guide.md`](./coupons-client-guide.md). Keep it in sync when behavior changes.
+
 > Replaces the earlier custom-KV design (`/admin/coupons`, `usageCount` in our own store). That plan was dropped when we confirmed GHL coupons can be limited to products. `ghl-coupon-integration-plan.md` is the older, partly wrong GHL plan and is superseded by this file.
 
 ---
@@ -233,3 +235,15 @@ Still to test:
 | `src/pages/cart.astro` | Promo UI, totals, passes code + email to checkout |
 | `src/pages/checkout.astro` | Forwards `couponCode` + `email` to the session endpoint |
 | `src/pages/api/authorize-webhook.ts` | Reads the marker; tags the contact, adds GHL note line + ShipStation `internal_notes` |
+
+---
+
+## 12. Operations
+
+**Let a customer reuse a once-per-customer code:** remove the contact's `coupon-used:<code lowercase>` tag in EverReach. The next check passes.
+
+**Launch coupons to all customers:** the promo box is hidden unless the cart URL has `?promo=1` (remembered per tab in `sessionStorage` `fj-promo`). To launch, delete the flag block near the top of the cart `<script>` in `src/pages/cart.astro` (the `fj-promo` lines and the `promoEnabled` gate on restoring a saved coupon) and remove the `hidden` class from `#coupon-section`. Then push to `main`.
+
+**Emails need the live GHL templates updated.** The templates in `Email_Templates/` are repo copies; the live ones in GHL are separate. They need `{{contact.order_coupon_row}}` (above the Shipping row) and `{{contact.order_billing_zip}}`, plus the dark-mode `<style>` additions. Fields written by the webhook on every order: `Order Coupon Row` (`YS7A3uphO3pglz07BmGM`) and `Order Billing Zip` (`BUut5FpeNU3E4dgPU2bO`); see `custom-fields-system.md`.
+
+**If a coupon order is missing its tag or note:** the webhook reads the coupon from Authorize.net `transaction.order.description` (`Promo CODE (-$X.XX)`). Check the Vercel logs for `/api/authorize-webhook` ("GHL coupon tag failed") and confirm the transaction has that description.

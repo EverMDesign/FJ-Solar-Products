@@ -4,14 +4,22 @@ Items to address in future sessions.
 
 ---
 
-## Coupons — GHL product-limited coupons (2026-12-15)
+## Coupons — GHL product-limited coupons (2026-12-15, built 2026-12-16)
 
-- [ ] **Store has no coupon code at all.** Nothing in `src/` reads, validates or applies a coupon. Build: look up the code in GHL (`GET /payments/coupon/list`, `altId`=`LOCATION_ID`, `altType=location`), apply the discount only to cart lines whose product ID is in the coupon's `productIds`, then re-validate server-side in `create-authorize-session.ts` so a tampered cart can't get the discount on other products.
-- [ ] **Confirmed in GHL:** coupons carry `productIds`, `usageLimit`/`usageCount`, `limitPerCustomer` (0/1), `startDate`/`endDate`, `status`, and recurring-payment fields (ignore: one-time products). A test coupon `TestCoupon` (code `2MHLU5M`, 5% off, limited to `6ab165ec791299e19f54c8e8` = Onboard Generators) exists.
-- [ ] **Confirm what an empty `productIds` means** (presumably all products) before relying on it.
-- [ ] **Redemption counting.** GHL only increments `usageCount` for its own checkout. Our Authorize.net orders won't count, so `authorize-webhook.ts` must record redemptions itself (a GHL coupon update call is untested).
-- [ ] **Once per customer** can only be enforced by checkout email (no accounts yet); a second email gets around it.
-- [x] **Fix the docs.** (done 2026-12-16: `docs/coupons.md` rewritten for GHL, old plan marked superseded.) Original note: `docs/ghl-coupon-integration-plan.md` wrongly says GHL can't limit coupons to products, and it disagrees with `docs/coupons.md` (custom KV store). Pick GHL as the source of truth and reconcile both.
+Built and live behind `/cart/?promo=1`; see `docs/coupons.md` (technical) and `docs/coupons-client-guide.md` (client). Verified on a real order 2026-12-16. Open items:
+
+- [ ] **Launch:** remove the `?promo=1` flag (flag block in `cart.astro` + `hidden` on `#coupon-section`) once Andrew is ready.
+- [ ] **Paste updated templates into GHL** (coupon row + billing ZIP in thank-you and new-order alert; dark-mode CSS in all four) and confirm the phone dark-mode header; then optionally a second test order to see the coupon row and billing ZIP in real emails.
+- [ ] **Clean up the test order:** delete ShipStation shipment `se-558960108` and the test opportunity; remove the `coupon-used:fandis` tag from the test contact if retesting.
+- [ ] **Confirm what an empty `productIds` means** (presumably all products); the client guide tells Andrew to always pick products.
+- [ ] **Untested:** odd-cent percentage rounding on multi-quantity lines, mobile layout of the promo box, a Florida-taxed coupon order.
+- [ ] **Cart tax display** still comes from `/api/quote-shipping` on the undiscounted cart (the charge is correct); fix the display.
+- [ ] **`usageLimit` is not counted** for our Authorize.net orders (GHL only counts its own checkout). Either increment GHL's `usageCount` from the webhook (untested call) or keep telling Andrew not to use it.
+- [ ] **Once per customer is email-based**: a second email gets around it. Tighten with customer accounts (see Clerk in `TODO.md`).
+- [ ] **`2MHLU5M` is not once-per-customer in GHL** (`limitPerCustomer` 0); Andrew's call.
+- [ ] **`.env.local` has a redacted `PIT_TOKEN`** that overrides the real one in `.env`, so GHL calls 401 in local dev.
+- [x] Store reads, validates and applies coupons; server re-checks in `create-authorize-session.ts`; webhook records redemptions (tag), notes and ShipStation internal note.
+- [x] Docs fixed (`coupons.md` rewritten for GHL, old plan marked superseded).
 
 ## Refund & Returns page (2026-12-15)
 
