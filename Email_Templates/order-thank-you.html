@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <title>Thank You For Your Order — FJ Solar Products</title>
 <!--[if mso]>
@@ -24,6 +26,17 @@
     .email-container { width: 100% !important; }
     .fluid-padding { padding-left: 20px !important; padding-right: 20px !important; }
   }
+
+  /* Dark mode: keep the brand colors. Clients that auto-invert (Gmail, Outlook apps) ignore plain
+     background-color, so cells also carry bgcolor + a gradient (Gmail leaves gradients alone) and
+     these overrides cover Apple Mail (prefers-color-scheme) and Outlook ([data-ogsb]). */
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  @media (prefers-color-scheme: dark) {
+    .dm-navy { background-color: #060E1A !important; background-image: linear-gradient(#060E1A, #060E1A) !important; }
+    .dm-green { background-color: #54876C !important; background-image: linear-gradient(#54876C, #54876C) !important; }
+  }
+  [data-ogsb] .dm-navy { background-color: #060E1A !important; }
+  [data-ogsb] .dm-green { background-color: #54876C !important; }
 </style>
 <!-- outlook-fixes-applied --></head>
 <body style="margin:0; padding:0; background-color:#E7DBC3;">
@@ -39,14 +52,14 @@
 
     <!-- Header -->
     <tr>
-      <td align="center" style="background-color:#060E1A; padding:28px;">
+      <td bgcolor="#060E1A" class="dm-navy" align="center" style="background-color:#060E1A; background-image:linear-gradient(#060E1A,#060E1A); padding:28px;">
         <img src="https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/6ae4be48736386d0dc78a283.png" width="180" alt="FJ Solar Products" style="display:block; width:180px; max-width:180px;">
       </td>
     </tr>
 
     <!-- Hero -->
     <tr>
-      <td align="center" style="background-color:#54876C; padding:28px 40px;">
+      <td bgcolor="#54876C" class="dm-green" align="center" style="background-color:#54876C; background-image:linear-gradient(#54876C,#54876C); padding:28px 40px;">
         <p style="margin:0; font-family:'Montserrat',Arial,Helvetica,sans-serif; font-size:24px; font-weight:800; color:#F3EBDD;">
           Thank you, {{contact.first_name}}!
         </p>
@@ -74,6 +87,7 @@
                   <td style="font-family:'Inter',Arial,Helvetica,sans-serif; font-size:13px; color:#546A61;">Subtotal:</td>
                   <td align="right" style="font-family:'Inter',Arial,Helvetica,sans-serif; font-size:13px; color:#172636;">{{contact.order_subtotal}}</td>
                 </tr>
+                {{contact.order_coupon_row}}
                 <tr>
                   <td style="font-family:'Inter',Arial,Helvetica,sans-serif; font-size:13px; color:#546A61;">Shipping:</td>
                   <td align="right" style="font-family:'Inter',Arial,Helvetica,sans-serif; font-size:13px; color:#172636;">{{contact.order_shipping}}</td>
@@ -109,6 +123,9 @@
               <p style="margin:0; font-family:'Inter',Arial,Helvetica,sans-serif; font-size:14px; line-height:1.6; color:#172636;">
                 {{contact.shipping_address}}
               </p>
+              <p style="margin:10px 0 0 0; font-family:'Inter',Arial,Helvetica,sans-serif; font-size:14px; line-height:1.6; color:#172636;">
+                <strong>Billing ZIP:</strong> {{contact.order_billing_zip}}
+              </p>
             </td>
           </tr>
         </table>
@@ -134,12 +151,6 @@
               You'll get tracking updates by email as soon as it ships — no need to ask, ShipStation sends those automatically.
             </td>
           </tr>
-          <tr>
-            <td valign="top" width="32" style="font-family:'Montserrat',Arial,Helvetica,sans-serif; font-size:14px; font-weight:800; color:#EBAF16;">3.</td>
-            <td style="padding-bottom:4px; font-family:'Inter',Arial,Helvetica,sans-serif; font-size:14px; line-height:1.6; color:#172636;">
-              Below you'll find the install docs and walkthrough videos for what you ordered — bookmark this email.
-            </td>
-          </tr>
         </table>
       </td>
     </tr>
@@ -152,7 +163,7 @@
         </p>
         <table role="presentation" cellpadding="0" cellspacing="0" border="0">
           <tr>
-            <td align="center" style="background-color:#060E1A; border-radius:4px;">
+            <td bgcolor="#060E1A" class="dm-navy" align="center" style="background-color:#060E1A; background-image:linear-gradient(#060E1A,#060E1A); border-radius:4px;">
               <a href="mailto:{{location.email}}" style="display:inline-block; padding:13px 28px; font-family:'Montserrat',Arial,Helvetica,sans-serif; font-size:14px; font-weight:700; color:#F3EBDD; text-decoration:none;">Contact Support</a>
             </td>
           </tr>
@@ -162,7 +173,7 @@
 
     <!-- Footer -->
     <tr>
-      <td style="background-color:#060E1A; padding:24px 40px; text-align:center;">
+      <td bgcolor="#060E1A" class="dm-navy" style="background-color:#060E1A; background-image:linear-gradient(#060E1A,#060E1A); padding:24px 40px; text-align:center;">
         <p style="margin:0 0 6px 0; font-family:'Inter',Arial,Helvetica,sans-serif; font-size:12px; color:#E7DBC3;">
           {{location.name}} &nbsp;|&nbsp; {{location.phone}} &nbsp;|&nbsp; {{location.email}}
         </p>

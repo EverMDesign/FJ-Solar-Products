@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <title>How's It Going? — FJ Solar Products</title>
 <!--[if mso]>
@@ -25,6 +27,17 @@
     .fluid-padding { padding-left: 20px !important; padding-right: 20px !important; }
     .stack { display: block !important; width: 100% !important; padding-right: 0 !important; padding-bottom: 12px !important; }
   }
+
+  /* Dark mode: keep the brand colors. Clients that auto-invert (Gmail, Outlook apps) ignore plain
+     background-color, so cells also carry bgcolor + a gradient (Gmail leaves gradients alone) and
+     these overrides cover Apple Mail (prefers-color-scheme) and Outlook ([data-ogsb]). */
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  @media (prefers-color-scheme: dark) {
+    .dm-navy { background-color: #060E1A !important; background-image: linear-gradient(#060E1A, #060E1A) !important; }
+    .dm-green { background-color: #54876C !important; background-image: linear-gradient(#54876C, #54876C) !important; }
+  }
+  [data-ogsb] .dm-navy { background-color: #060E1A !important; }
+  [data-ogsb] .dm-green { background-color: #54876C !important; }
 </style>
 </head>
 <body style="margin:0; padding:0; background-color:#E7DBC3;">
@@ -40,7 +53,7 @@
 
     <!-- Header -->
     <tr>
-      <td align="center" style="background-color:#060E1A; padding:28px;">
+      <td bgcolor="#060E1A" class="dm-navy" align="center" style="background-color:#060E1A; background-image:linear-gradient(#060E1A,#060E1A); padding:28px;">
         <img src="https://assets.cdn.filesafe.space/9Xlh2V4MI9gfWXNitjME/media/58251075-7cd8-4f23-be82-73a4b35a202c.webp" width="180" alt="FJ Solar Products" style="display:block; width:180px; max-width:180px;">
       </td>
     </tr>
@@ -103,7 +116,7 @@
 
     <!-- Footer -->
     <tr>
-      <td style="background-color:#060E1A; padding:24px 40px; text-align:center;">
+      <td bgcolor="#060E1A" class="dm-navy" style="background-color:#060E1A; background-image:linear-gradient(#060E1A,#060E1A); padding:24px 40px; text-align:center;">
         <p style="margin:0 0 6px 0; font-family:'Inter',Arial,Helvetica,sans-serif; font-size:12px; color:#E7DBC3;">
           {{location.name}} &nbsp;|&nbsp; {{location.phone}} &nbsp;|&nbsp; {{location.email}}
         </p>

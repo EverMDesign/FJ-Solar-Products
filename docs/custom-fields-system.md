@@ -32,6 +32,8 @@ Seven custom contact fields were created in the FJ Solar Products pipeline (2026
 | Order Shipping | `CRkQnxjjn6RMIrzTKE1s` | Currency | Email, contact profile |
 | Order Tax | `ZlQ6cAmVi7fBDC64H465` | Currency | Email, contact profile |
 | Order Total | `Hg860V4KvRtjprIM66vM` | Currency | Email, contact profile |
+| Order Billing Zip | `BUut5FpeNU3E4dgPU2bO` | Text | Email. Billing zip from the Authorize.net card page (can differ from the ship-to zip). Added 2026-12-16 |
+| Order Coupon Row | `YS7A3uphO3pglz07BmGM` | Large text (HTML `<tr>`) | Email only. A full table row when a coupon was used, blank otherwise. Added 2026-12-16, see `coupons.md` |
 
 **Important:** These are **contact-level fields**, not location-level Custom Values. Each contact has their own set of values. Repeat customers get their latest order data (replacing previous order data in these fields).
 

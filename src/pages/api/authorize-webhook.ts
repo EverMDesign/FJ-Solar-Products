@@ -70,6 +70,16 @@ const ORDER_SUBTOTAL_FIELD_ID = 'RmjTyByucr5yapmHY8Hu';
 const ORDER_SHIPPING_FIELD_ID = 'CRkQnxjjn6RMIrzTKE1s';
 const ORDER_TAX_FIELD_ID = 'ZlQ6cAmVi7fBDC64H465';
 const ORDER_TOTAL_FIELD_ID = 'Hg860V4KvRtjprIM66vM';
+// Created 2026-12-16 ("Order Coupon Row", contact.order_coupon_row, large text). Holds a ready-made
+// <tr> for the order emails' summary table, or '' when no coupon was used — merge tags can't do
+// "show only if set", so the row itself is the value. Must be written on EVERY order (blank when
+// none) or a repeat customer's old coupon would show up in a later order's email.
+const ORDER_COUPON_ROW_FIELD_ID = 'YS7A3uphO3pglz07BmGM';
+// Created 2026-12-16 ("Order Billing Zip", contact.order_billing_zip). The billing zip the customer
+// entered on the Authorize.net card page (can differ from the ship-to zip). Written on every order.
+const ORDER_BILLING_ZIP_FIELD_ID = 'BUut5FpeNU3E4dgPU2bO';
+
+const escapeHtml = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 async function upsertGhlContact(details: any, orderNumber: string): Promise<string | null> {
   const PIT_TOKEN = import.meta.env.PIT_TOKEN;
@@ -134,6 +144,11 @@ async function upsertGhlContact(details: any, orderNumber: string): Promise<stri
   const totalAmount = Number(transaction.authAmount ?? 0);
   const subtotalAmount = totalAmount - shippingAmount - taxAmount;
   const money = (n: number) => `$${n.toFixed(2)}`;
+  const coupon = parseCouponMarker(transaction.order?.description);
+  const cell = "font-family:'Inter',Arial,Helvetica,sans-serif; font-size:14px; color:#54876C;";
+  const couponRowHtml = coupon
+    ? `<tr><td style="${cell}">Coupon (${escapeHtml(coupon.code)})</td><td align="right" style="${cell}">-${money(coupon.discountCents / 100)}</td></tr>`
+    : '';
 
   // Determine product-based tags from line items. Match on itemId (slug) instead of name
   // because Authorize.net truncates names to 31 chars, cutting off words like "fan kit".
@@ -180,6 +195,8 @@ async function upsertGhlContact(details: any, orderNumber: string): Promise<stri
       { id: ORDER_SHIPPING_FIELD_ID, fieldValue: money(shippingAmount) },
       { id: ORDER_TAX_FIELD_ID, fieldValue: money(taxAmount) },
       { id: ORDER_TOTAL_FIELD_ID, fieldValue: money(totalAmount) },
+      { id: ORDER_COUPON_ROW_FIELD_ID, fieldValue: couponRowHtml },
+      { id: ORDER_BILLING_ZIP_FIELD_ID, fieldValue: String(billTo.zip || '') },
     ].filter(Boolean),
   };
 
