@@ -284,3 +284,14 @@ Investigated GHL daily sync: client changes were arriving late because GitHub st
 **Next Steps:** Rename GHL menu item to Website Controls; confirm GITHUB_SYNC_TOKEN expiry (30-day default was Jan 11, 2027); client to add line breaks before Requirements and Compatibility Notes; open issues: no failure alerts or product-count guard, variant order churn, redundant deploy hook, placeholder weights on 5 products
 
 ---
+
+## 2026-12-15 — 12:50
+
+Added Refunds & Returns page (/refund_returns, policy copied from main site) with footer link; updated return address to 14305 Lelani Dr, Weeki Wachee, FL 34614; both pushed to main. Researched GHL coupons: TestCoupon exists with productIds limit to Onboard Generators; store has no coupon code yet (validate-coupon, cart promo, server re-check, usage counting still to build). docs/ghl-coupon-integration-plan.md wrongly says GHL can't limit coupons to products.
+
+**Files:** src/pages/refund_returns.astro, src/layouts/Layout.astro, CHANGELOG.md
+
+**Status:** ✅ Complete
+**Next Steps:** Build coupon validation against GHL (productIds, usageLimit, limitPerCustomer, dates, status), server re-check in create-authorize-session, redemption counting in webhook; fix coupon docs conflict; update return address on old faithfuljourneysolar.com page
+
+---

@@ -1,351 +1,230 @@
-# Coupon System Design
+# Coupons
 
-## Overview
+Promo codes on the FJ Solar store. **GoHighLevel (GHL) is the source of truth**: Andrew creates and edits coupons in GHL (Payments > Coupons) and the site reads them live. There is no coupon database, admin page or hardcoded code list in this project.
 
-Custom coupon management system built to support complex dealer pricing rules that EverReach's coupon API cannot enforce (free shipping only, minimum cart quantity, per-customer locking, tiered bulk pricing).
+Last updated 2026-12-16 (webhook step added). Status of each part is marked **Built**, **Planned** or **Untested** so nobody assumes more than exists.
 
-**Architecture:** Client admin page (`/admin/coupons`) → Custom database (`coupons` table/KV store) → Checkout validation → Applied at Authorize.net.
-
----
-
-## Why Custom, Not EverReach?
-
-EverReach coupon API gaps:
-- ❌ No "free shipping only" coupon type
-- ❌ No minimum cart quantity enforcement
-- ❌ No per-customer (dealer-specific) coupon locking
-- ❌ No tiered bulk pricing (5 units @ $X, 10 units @ $Y)
-
-**Solution:** Build our own validation layer. EverReach becomes irrelevant; client manages all coupons in our admin UI.
+> Replaces the earlier custom-KV design (`/admin/coupons`, `usageCount` in our own store). That plan was dropped when we confirmed GHL coupons can be limited to products. `ghl-coupon-integration-plan.md` is the older, partly wrong GHL plan and is superseded by this file.
 
 ---
 
-## Database Schema
+## 1. What customers see (Built)
 
-Store in **Vercel KV** (simplest) or **Postgres** (if scaling beyond ~50 coupons).
+> **Temporarily hidden.** Until the first real coupon order is verified, the promo box only shows on `/cart/?promo=1` (remembered for that tab). To launch, delete the flag block near the top of the `<script>` in `cart.astro` and the `hidden` class on `#coupon-section`.
 
-```json
-{
-  "id": "coupon_abc123",
-  "code": "DEALER-BULK-5",
-  "discountType": "percentage" | "fixed_amount" | "free_shipping",
-  "discountValue": 10,
-  "freeShipping": false,
-  "appliesTo": ["all"] | ["product_id_1", "product_id_2"],
-  "minQuantity": 5,
-  "maxQuantity": null,
-  "dealerId": "dealer_xyz" | null,
-  "usageLimit": null,
-  "usageCount": 0,
-  "expiresAt": "2026-12-31T23:59:59Z" | null,
-  "active": true,
-  "createdAt": "2026-11-02T10:30:00Z",
-  "updatedAt": "2026-11-02T10:30:00Z"
-}
-```
+On `/cart/` the totals box has a **Promo code** field under the Total row.
 
-### Field Explanations
+1. Customer types a code and clicks **Apply**.
+2. If the coupon is once-per-customer, an **email** field appears and the customer enters their email (see section 4).
+3. On success: a green chip shows `CODE applied` plus a description, a green **Discount (CODE)** line appears between Subtotal and Shipping, and the Total drops. **Remove** undoes it.
+4. On failure: a red message under the field says why (see section 7).
+5. The coupon is re-checked every time the cart changes (quantity, remove). If it no longer qualifies it is dropped with a message.
+6. The code and email are kept in `sessionStorage` (`fj-applied-coupon`) so a reload or coming back from checkout keeps them. They are handed to checkout inside `fj-checkout-session` as `couponCode` and `email`.
 
-| Field | Type | Example | Notes |
-|-------|------|---------|-------|
-| `code` | string | `DEALER-BULK-5` | Uppercase, no spaces. Client types this at checkout. |
-| `discountType` | enum | `percentage` | `fixed_amount`, `percentage`, or `free_shipping` |
-| `discountValue` | number | `10` | For `percentage`: 10 = 10% off. For `fixed_amount`: $10 off total. |
-| `freeShipping` | boolean | `false` | If `true`, shipping cost is zeroed at checkout. |
-| `appliesTo` | array | `["all"]` | `["all"]` = all products, or array of product IDs like `["6ab165ec791299e19f54c8e8"]` |
-| `minQuantity` | number | `5` | Only apply coupon if cart has ≥5 items matching `appliesTo`. |
-| `maxQuantity` | number | `null` | Only apply if cart has ≤ this many. `null` = unlimited. |
-| `dealerId` | string | `dealer_xyz` | If set, only this dealer's email can use this coupon. `null` = public. |
-| `usageLimit` | number | `100` | Max times this coupon can be used across all customers. `null` = unlimited. |
-| `usageCount` | number | `42` | Auto-incremented on each successful checkout. |
-| `expiresAt` | ISO string | `2026-12-31T23:59:59Z` | Coupon stops working after this time. `null` = never expires. |
-| `active` | boolean | `true` | Quick on/off toggle. If `false`, fails validation. |
+The cart's numbers are **display only**. The real charge is recalculated on the server (section 5).
+
+Files: `src/pages/cart.astro` (UI and script), `src/pages/checkout.astro` (forwards `couponCode` + `email`).
 
 ---
 
-## Client Workflow: Creating a Coupon
+## 2. Where coupons come from (Built)
 
-**Page:** `/admin/coupons` (protected, requires login)
-
-### Form Fields
+`src/lib/coupons.ts` calls GHL:
 
 ```
-Coupon Code*
-  Input: [DEALER-BULK-5________]
-  Help: Uppercase, no spaces. Customers type this at checkout.
-
-Discount Type*
-  Dropdown: [Percentage Off ▼]
-           Options: Percentage Off, Fixed Amount ($), Free Shipping Only
-
-Discount Value
-  Input: [10] % 
-  (Hidden if Discount Type = Free Shipping)
-  Help: For %, use 10 for 10%. For $, use the dollar amount.
-
-Applies To*
-  Dropdown: [All Products ▼]
-           Options: All Products, Specific Product(s)
-  (If "Specific Product(s)" selected, show multi-select of product list)
-
-Min Quantity Required
-  Input: [5] items
-  Help: Coupon only valid if cart has ≥ this many items.
-
-Max Quantity Allowed
-  Input: [____] items (optional)
-  Help: Leave blank for unlimited.
-
-Dealer Lock
-  Toggle: [OFF/ON]
-  (If ON, show dropdown to select which dealer)
-
-Usage Limit
-  Input: [100] times (optional)
-  Help: Leave blank for unlimited.
-
-Expires
-  Date picker: [2026-12-31] or Toggle: [Never expires]
-
-Active
-  Toggle: [ON/OFF]
-  Help: Turn off to temporarily disable without deleting.
-
-[Save Coupon] [Cancel]
+GET {GHL_API_BASE}/payments/coupon/list?altId={LOCATION_ID}&altType=location&limit=100&offset=0
+Headers: Authorization: Bearer {PIT_TOKEN}, Version: 2021-07-28
 ```
 
-### Coupon Preview (Before Save)
+Fields the site uses from each GHL coupon:
 
-Show what the coupon will do:
-```
-✓ Code: DEALER-BULK-5
-✓ 10% off all products
-✓ Minimum 5 items in cart
-✓ Expires: 2026-12-31
-✓ Active: Yes
-```
+| GHL field | How the site uses it |
+|---|---|
+| `code` | Matched case-insensitively against what the customer typed |
+| `status` | Must be `active` |
+| `startDate` / `endDate` | Not valid before the start or after the end |
+| `usageLimit` / `usageCount` | If a limit is set and the count has reached it, "fully redeemed" |
+| `discountType` | `percentage` or `amount` (see section 3) |
+| `discountValue` | The percent, or the dollars |
+| `productIds` | The only products that get the discount. Empty is treated as "all products" (**Untested**, confirm with a throwaway coupon) |
+| `limitPerCustomer` | `1` = once per customer (section 4). `0` = no per-customer limit |
+| `applyToFuturePayments` and other recurring fields | Ignored (all products are one-time) |
+
+Fields never read: `name`, `userId`, `altId`, etc.
+
+### Freshness: no sync or rebuild needed
+
+- The coupon list is cached in server memory for **5 minutes**.
+- A code the site does **not** recognise re-reads the list (at most once per 20 seconds, so guessing codes can't hammer GHL). A brand-new coupon therefore works right away.
+- **Editing** an existing coupon (pause, change end date, change the percent) can take up to 5 minutes to show.
+- The **Sync Now / Update Website Now** button (`/banner-ctrl-9f3k7q2z`, `src/pages/api/sync.ts`) only reruns the product sync (`products.json`) and redeploys. It is not involved in coupons, and coupons do not need it.
+- One link to products: a coupon's `productIds` are matched against `id` in `src/data/products.json`. A coupon for a product that is new in GHL works once that product has synced, which is also when the product appears on the site.
+
+### Credentials
+
+Uses `PIT_TOKEN`, `LOCATION_ID`, `GHL_API_BASE` (same as the webhook). **Local dev gotcha:** `.env.local` holds a redacted placeholder `PIT_TOKEN` that overrides the real one in `.env`, so GHL calls return 401 locally. Fix the token in `.env.local`, or start the dev server with the `.env` values exported.
 
 ---
 
-## Admin Dashboard: View/Edit/Delete Coupons
+## 3. How the discount is calculated (Built)
 
-**Table columns:**
-- Code
-- Discount (e.g., "10% off", "$30 off", "Free shipping")
-- Applies To (e.g., "All", "Specific product")
-- Min Qty
-- Dealer Lock (e.g., "Public" or dealer name)
-- Expires
-- Status (Active/Inactive)
-- Usage (5/100 used)
-- Actions (Edit, Copy, Delete)
+All money is handled in integer cents. Prices always come from `products.json` on the server, never from the browser.
 
-**Example row:**
-```
-DEALER-BULK-5  | 10% off       | All        | 5   | Public | 2026-12-31 | Active  | 5/100   | Edit | Delete
-TEST-10%       | 10% off       | All        | —   | Public | Never      | Active  | 0/∞     | Edit | Delete
-FAN-KIT-2      | $10 off       | Fan Kit    | 2   | Public | 2026-11-15 | Inactive| 12/—    | Edit | Delete
-```
+Only cart lines whose product is in the coupon's `productIds` are eligible. If none are in the cart the code is rejected and the message names the products it applies to.
 
----
+| Type | Rule | Example |
+|---|---|---|
+| `percentage` | That percent off **every eligible unit**, rounded to the cent per unit | `2MHLU5M`, 5% off Onboard Generators. 2 units at $269 each: $13.45 off each, **-$26.90** |
+| `amount` | That many dollars off **one eligible unit, once per order**, capped at that unit's price. If several eligible lines, the priciest unit gets it | `FANDIS`, $50 off one Fan Kit ($69.99). 2 kits: -$50.00 total (one kit at $19.99, the other $69.99) |
 
-## Checkout Validation: `/api/validate-coupon`
+Rules that follow from this:
+- Non-eligible items in the same cart are never discounted.
+- A discount can't push a unit below $0.
+- One coupon per order. Stacking is not supported.
+- Tax is calculated on the **discounted** subtotal (Florida only, see `src/lib/tax.ts`). Shipping is not discounted.
 
-**Request:**
-```javascript
-GET /api/validate-coupon?code=DEALER-BULK-5&cartItems=[...cart...]&customerId=xyz
-
-cartItems format:
-[
-  { productId: "6ab165ec791299e19f54c8e8", quantity: 5 },
-  { productId: "6ab165f5c21f7bc9a548c123", quantity: 2 }
-]
-```
-
-**Response (Valid):**
-```javascript
-{
-  valid: true,
-  code: "DEALER-BULK-5",
-  discountType: "percentage",
-  discountValue: 10,
-  freeShipping: false,
-  appliedToQuantity: 5,
-  error: null
-}
-```
-
-**Response (Invalid):**
-```javascript
-{
-  valid: false,
-  code: "DEALER-BULK-5",
-  error: "Coupon requires minimum 5 items in cart (you have 3)"
-}
-```
-
-**Validation Logic:**
-1. Coupon exists in database
-2. `active === true`
-3. Not expired (`expiresAt` is null or in future)
-4. Cart quantity ≥ `minQuantity`
-5. Cart quantity ≤ `maxQuantity` (if set)
-6. Cart contains at least one product in `appliesTo` (if specific products set)
-7. If `dealerId` set, customer email matches that dealer (optional enforcement)
-8. Usage count < `usageLimit` (if set)
-
-**Increment usage:**
-After successful checkout (Authorize.net webhook fires), increment `usageCount` by 1.
+For `amount` coupons with quantity above 1, the line is split into two Authorize.net line items so exactly one unit carries the discount.
 
 ---
 
-## Integration with Checkout
+## 4. Once per customer (Built, not yet proven on a real order)
 
-**Current flow:**
-1. Customer adds items to cart
-2. Goes to `/cart/`
-3. Enters shipping address
-4. Clicks "Proceed to Checkout"
-5. Authorize.net hosted page loads with order summary
+GHL's `limitPerCustomer` flag drives it, per coupon:
 
-**New flow (with coupons):**
-1. Customer adds items to cart
-2. Goes to `/cart/`
-3. **New:** Enter promo code in cart page, click "Apply"
-4. Frontend calls `/api/validate-coupon`
-5. If valid: update cart total with discount, show discount breakdown
-6. If invalid: show error message ("Minimum 5 items required")
-7. Clicks "Proceed to Checkout"
-8. Discount is baked into the line items sent to Authorize.net (see `create-authorize-session.ts`)
-9. Hosted page shows corrected order total
+- `limitPerCustomer = 1`: the customer must give an email, and the site checks whether that email has already redeemed this code.
+- `limitPerCustomer = 0`: no email asked, no check.
 
-**In `create-authorize-session.ts`:**
-- Check if validated coupon exists in session/cookies
-- Apply discount to `lineItems` before building the request
-- Example: if cart subtotal is $500 with 10% off, send `lineItems` with $450 total
+**Why we enforce it ourselves:** GHL only enforces its limit and increments `usageCount` for payments taken through GHL's own checkout. Our orders go through Authorize.net, so GHL never sees them.
+
+**How a redemption is remembered (Built, untested on a real order):** after a paid order the webhook adds the tag `coupon-used:<code lowercase>` (for example `coupon-used:fandis`) to the customer's GHL contact. The check (**Built**) looks up the contact by email and refuses the code if that tag is present.
+
+> **Not proven yet.** The webhook code that writes the tag exists but has never run against a real coupon order (see the checklist in section 10). Do a real test order with `FANDIS`, confirm the tag appears on the GHL contact, and confirm a second attempt with that email is refused, before telling customers about a once-per-customer code.
+
+Known limits of an email-based rule:
+- A customer using a different email can use the code again. There are no customer accounts yet. (Clerk accounts are on `TODO.md` and would tighten this.)
+- Two orders placed at the same moment with the same email can both pass, since the tag is written after payment.
+- Email is compared lowercased and trimmed. `Name+tag@gmail.com` variants count as different emails.
+
+To keep the customer from changing the email after it was checked, when a coupon with an email is applied the session sends it to Authorize.net as `customer.email` and **hides the email field** on the hosted payment page.
 
 ---
 
-## Implementation Phases
+## 5. Checkout: where the real discount happens (Built)
 
-### Phase 1: Database + Validation Endpoint
-- [ ] Set up Vercel KV store (or Postgres table)
-- [ ] Create `/api/validate-coupon` endpoint
-- [ ] Test locally with sample coupons
+`POST /api/create-authorize-session` (`src/pages/api/create-authorize-session.ts`):
 
-### Phase 2: Admin UI
-- [ ] Build `/admin/coupons` page (form + table)
-- [ ] Create/Edit/Delete endpoints
-- [ ] Protect route with authentication (Clerk or IP-based)
-- [ ] Test coupon creation and validation end-to-end
+1. Receives `items`, `shippingCents`, `address`, and optionally `couponCode` and `email`.
+2. If there is a code, calls `priceCartWithCoupon()` itself and **ignores any discount number from the browser**. If the code fails here (expired a minute ago, email already used), checkout returns an error and no payment page is created.
+3. Builds the Authorize.net line items from the discounted unit prices, so the hosted page's order summary shows the final prices.
+4. Computes tax on the discounted subtotal, then the total.
+5. Returns the token plus `couponCode` and `discountCents`.
 
-### Phase 3: Checkout Integration
-- [ ] Add promo code input to `/cart/`
-- [ ] Integrate with `create-authorize-session.ts` to apply discount
-- [ ] Show discount breakdown in order summary
-- [ ] Test full checkout with valid/invalid coupons
+Authorize.net never receives the coupon code, only discounted prices. Its receipt therefore shows the lower price, not "FANDIS applied". This was a deliberate choice: the coupon is recorded in our own systems instead (section 6).
 
-### Phase 4: Analytics (Optional)
-- [ ] Track coupon usage per code
-- [ ] Dashboard showing total discount given per coupon
-- [ ] Identify popular/never-used coupons
+`POST /api/validate-coupon` (`src/pages/api/validate-coupon.ts`) is what the cart's Apply button calls. It uses the same function, so the displayed discount and the charged discount cannot disagree.
+
+### validate-coupon contract
+
+Request: `{ code, email?, items: [{ slug, variantOptionId?, quantity }] }`
+
+Responses (HTTP 200 unless the request itself is malformed):
+- `{ valid: true, code, description, discountCents }`
+- `{ valid: false, error }`
+- `{ valid: false, needsEmail: true, error }` (UI then reveals the email field)
 
 ---
 
-## Example Coupon Configs
+## 6. After payment: recording the coupon (Built, untested on a real order)
 
-### Dealer Bulk Orders
+**How the code reaches the webhook.** The webhook only sees what Authorize.net's `getTransactionDetails` returns. So `create-authorize-session.ts` sets the transaction's `order.description` to a marker like `Promo FANDIS (-$50.00)` (format defined once in `couponMarker()` / `parseCouponMarker()` in `src/lib/coupons.ts`, so both sides agree). Authorize.net accepted this field when requesting a hosted-page token (verified 2026-12-16). The marker is only sent when a coupon applied.
 
-**5-Unit Bulk:**
-```json
-{
-  "code": "DEALER-BULK-5",
-  "discountType": "percentage",
-  "discountValue": 10,
-  "appliesTo": ["all"],
-  "minQuantity": 5,
-  "active": true
-}
+`src/pages/api/authorize-webhook.ts` then, when it finds a marker in `transaction.order.description`:
+
+1. **Tags the GHL contact** `coupon-used:<code lowercase>` (`POST /contacts/{id}/tags`). This is what makes section 4 work. The contact is the one upserted from the order's email, which is the same email the cart checked.
+2. **Adds a `Coupon: CODE (-$X.XX)` line** to the GHL order note, under Subtotal. (Subtotal in that note is already the discounted subtotal.)
+3. **Adds `internal_notes` to the ShipStation shipment**: `Coupon FANDIS applied: -$50.00 (item prices below are what the customer paid).` ShipStation's create-shipments request accepts `internal_notes` ([docs](https://docs.shipstation.com/openapi/shipments/create_shipments)); there is also an [update-internal-notes](https://docs.shipstation.com/apis/openapi/shipments/update_shipment_internal_notes.md) endpoint if we ever need to set it after the fact.
+4. **Sends the price paid per item** to ShipStation (`unit_price` now comes from the transaction's line item, not the list price). `amount_paid` was already the real total, so the order now reconciles. `insured_value` still uses list price on purpose.
+
+Not done: GHL's own `usageCount` is not incremented (our orders never pass through GHL checkout and the update call is untested). If a coupon uses `usageLimit`, **it will not count our orders**, so don't rely on `usageLimit` yet.
+
+If the marker is missing or unreadable (for example Authorize.net does not return `order.description` for hosted-page orders, which is the biggest open question), the order still processes normally but nothing is tagged or noted. Check the first real coupon order for this.
+
+---
+
+## 7. Customer-facing messages
+
+| Situation | Message |
+|---|---|
+| Unknown, paused or typo'd code | That promo code is not valid. |
+| Before start date | That promo code is not active yet. |
+| After end date | That promo code has expired. |
+| `usageLimit` reached | That promo code has been fully redeemed. |
+| No eligible product in cart | `CODE` only applies to: *product names*. Add one to your cart. |
+| Once-per-customer code, no email yet | Enter your email so we can confirm this code is available to you. |
+| Email already redeemed it | This promo code has already been used with that email. |
+| GHL unreachable | We could not check promo codes right now. Try again in a minute. |
+
+If GHL is down, codes fail closed (rejected). Normal checkout without a code is unaffected.
+
+---
+
+## 8. Current coupons (2026-12-16, for reference only; GHL is the truth)
+
+| Code | Discount | Applies to | Once per customer |
+|---|---|---|---|
+| `FANDIS` | $50 off one unit per order | External Fan Kit (`6ab165f5c21f7bc9a548c123`) | Yes |
+| `2MHLU5M` | 5% off | Onboard Generators (`6ab165ec791299e19f54c8e8`) | No (GHL `limitPerCustomer` is 0) |
+
+Both were created as test coupons.
+
+---
+
+## 9. How Andrew manages coupons
+
+1. In GHL go to Payments > Coupons and create or edit one.
+2. Set the code, discount type and value, start date and optional end date.
+3. Select the product(s) it applies to. For once-per-customer, set the per-customer limit to 1.
+4. That's it. No Sync Now. New codes work within about 20 seconds, edits within 5 minutes.
+
+To switch a code off: set it inactive (or give it an end date) in GHL.
+
+---
+
+## 10. Testing
+
+Read-only checks that need no payment (dev server with the real `PIT_TOKEN` exported):
+
+```bash
+curl -s -X POST localhost:4321/api/validate-coupon -H 'Content-Type: application/json' \
+  -d '{"code":"FANDIS","email":"someone@example.com","items":[{"slug":"victron-multiplus-ii-external-fan-kit","quantity":2}]}'
 ```
 
-**10-Unit Bulk (Fixed Price Per Unit):**
-Note: Fixed-price-per-unit isn't directly supported in this schema. Instead, use fixed discount:
-```json
-{
-  "code": "DEALER-BULK-10",
-  "discountType": "fixed_amount",
-  "discountValue": 200,  // $200 off 10 items
-  "appliesTo": ["all"],
-  "minQuantity": 10,
-  "active": true
-}
-```
+Verified 2026-12-16 against live GHL:
+- `FANDIS` with no email asks for one; with an email returns `discountCents: 5000`.
+- `FANDIS` with only generators in the cart is rejected, naming the Fan Kit.
+- `2MHLU5M` with 2 generators returns `discountCents: 2690` and needs no email.
+- A bogus code is rejected.
+- Session endpoint: 2 Fan Kits total $149.98 without the code and $99.98 with `FANDIS` (shipping $10, no tax). Authorize.net accepted the `customer.email` field and returned a token (no charge made).
 
-### Free Shipping Promotions
-
-```json
-{
-  "code": "FREE-SHIP",
-  "discountType": "free_shipping",
-  "freeShipping": true,
-  "appliesTo": ["all"],
-  "expiresAt": "2026-12-31T23:59:59Z",
-  "active": true
-}
-```
-
-### Product-Specific Deal
-
-**External Fan Kit: 10% off 2 units**
-```json
-{
-  "code": "FAN-KIT-2",
-  "discountType": "percentage",
-  "discountValue": 10,
-  "appliesTo": ["6ab165f5c21f7bc9a548c123"],  // Fan Kit product ID
-  "minQuantity": 2,
-  "active": true
-}
-```
+Still to test:
+- [ ] A real paid order with a coupon through Authorize.net, including the hosted page with the email field hidden
+- [ ] `getTransactionDetails` really returns `order.description` for a hosted-page order (the whole webhook step depends on it)
+- [ ] Webhook adds the `coupon-used:` tag, and a second attempt with the same email is blocked
+- [ ] GHL order note shows the `Coupon:` line
+- [ ] ShipStation shipment shows the internal note (confirm the field is accepted by the live API)
+- [ ] Empty `productIds` really means all products
+- [ ] Percentage coupon with a rounding edge (odd cents) on a multi-quantity line
+- [ ] Mobile layout of the promo box and email field
 
 ---
 
-## Known Limitations & Future Work
+## 11. File map
 
-1. **Per-unit pricing tiers** — The schema supports fixed or percentage discounts, not "10 units @ $250 each". Workaround: client creates separate coupon codes for each tier.
-
-2. **One coupon per order** — Current design validates only one coupon code. Could extend to allow stacking (e.g., 10% off + free shipping).
-
-3. **Broadcast vs. Dealer-Specific** — `dealerId` field supports locking a coupon to one dealer, but doesn't easily support "10 dealers can use this code". Workaround: create multiple identical codes, one per dealer.
-
-4. **Promo code not shown in Authorize.net receipt** — Once applied, the discount is baked into line items, so Authorize.net's receipt just shows the final price, not "DEALER-BULK-5 applied". Could add a note or `lineItemDescription`.
-
----
-
-## Files to Create/Modify
-
-| File | Purpose |
-|------|---------|
-| `src/pages/admin/coupons.astro` | Admin dashboard + create/edit forms |
-| `src/pages/api/admin/coupons.ts` | POST/PUT/DELETE endpoints for coupon CRUD |
-| `src/pages/api/validate-coupon.ts` | GET endpoint for checkout to validate codes |
-| `src/lib/coupons.ts` | Shared coupon validation logic |
-| `src/data/coupons.json` or KV store | Coupon database |
-| `src/pages/cart/index.astro` | Add promo code input field |
-| `.env.local` | `COUPON_DB_TYPE` (kv/postgres), `VERCEL_KV_URL` (if KV) |
-
----
-
-## Testing Checklist
-
-- [ ] Create coupon: DEALER-BULK-5 (10% off, 5 qty min)
-- [ ] Test valid: 5 items in cart → validate returns `valid: true`, `discountValue: 10`
-- [ ] Test invalid: 3 items in cart → validate returns error message
-- [ ] Test expired: create coupon with past expiration → validate fails
-- [ ] Test product-specific: create coupon for Fan Kit only → valid only with Fan Kit in cart
-- [ ] Test free shipping: apply coupon → shipping cost becomes $0 at checkout
-- [ ] Test fixed discount: apply $50 off → order total reduces by exactly $50
-- [ ] Test usage limit: set to 1 → second checkout with same code fails
-- [ ] Test dealer lock: lock to one dealer → other emails can't use code
-- [ ] End-to-end: create coupon in admin → apply at checkout → verify discount in Authorize.net order summary
-
+| File | Role |
+|---|---|
+| `src/lib/coupons.ts` | GHL fetch + cache, validation, eligibility, discount math, redemption check |
+| `src/pages/api/validate-coupon.ts` | Cart display endpoint |
+| `src/pages/api/create-authorize-session.ts` | Authoritative re-pricing at checkout |
+| `src/pages/cart.astro` | Promo UI, totals, passes code + email to checkout |
+| `src/pages/checkout.astro` | Forwards `couponCode` + `email` to the session endpoint |
+| `src/pages/api/authorize-webhook.ts` | Reads the marker; tags the contact, adds GHL note line + ShipStation `internal_notes` |

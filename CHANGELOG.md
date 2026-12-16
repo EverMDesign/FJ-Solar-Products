@@ -2,6 +2,28 @@
 
 All notable changes to this project, newest first. Dates are when the work happened, not a formal release schedule — this is a live site, not a versioned package.
 
+## 2026-12-16 (Coupon UI on /cart/)
+
+### Added
+- Promo code field on `/cart/`: Apply button, error line, applied-code chip with Remove, and a "Discount (CODE)" row between Subtotal and Shipping. Code is kept in `sessionStorage` (`fj-applied-coupon`), re-checked whenever the cart changes, and passed to checkout as `couponCode` in `fj-checkout-session`.
+- UI expects `POST /api/validate-coupon` -> `{ valid, code, description, discountCents }` or `{ valid: false, error }`. The browser's number is display only; the server re-prices at checkout.
+
+- `docs/coupons.md` rewritten to describe the real GHL-based system (replaces the old custom-KV design); `docs/ghl-coupon-integration-plan.md` marked superseded.
+
+- **Test flag:** the promo box on `/cart/` is hidden unless the URL has `?promo=1` (remembered per tab via `sessionStorage` `fj-promo`) until the first real coupon order is verified. Remove the flag block in `cart.astro` and the `hidden` class on `#coupon-section` to launch.
+
+### Coupon backend (GHL is the source of truth)
+- `src/lib/coupons.ts`: reads GHL coupons (cached 5 min), checks status/dates/usage limit, restricts the discount to cart lines in the coupon's `productIds`, and prices the cart. Percentage = % off every eligible unit. Amount = $ off ONE eligible unit per order (priciest, capped at its price). Once per customer follows each coupon's GHL `limitPerCustomer` flag (1 = once), keyed by email; GHL doesn't enforce it for our Authorize.net orders, so we do.
+- New or edited GHL coupons need no sync or rebuild (the Sync Now button only refreshes products). An unknown code re-reads the GHL list (max once per 20s), so a brand-new coupon works right away; edits to an existing one (pause, end date) can take up to 5 minutes to show.
+- `POST /api/validate-coupon` (display only) and `create-authorize-session.ts` both call it, so the discount is re-priced server-side at checkout and tax is computed on the discounted subtotal. With a coupon, the cart email is sent as Authorize.net `customer.email` and the hosted page's email field is hidden.
+- Cart shows an email field when the server asks for one; email + code travel in `fj-checkout-session`.
+- Webhook step: the session sends the coupon in Authorize.net `order.description` (`Promo CODE (-$X.XX)`); `authorize-webhook.ts` reads it back, tags the GHL contact `coupon-used:<code>` (what once-per-customer checks), adds a `Coupon:` line to the GHL order note, adds `internal_notes` to the ShipStation shipment, and sends ShipStation the price actually paid per item. **Untested on a real order**: it is unproven that Authorize.net returns `order.description` for hosted-page orders, and the GHL tag / ShipStation note calls have not run. GHL `usageCount` is still not incremented, so `usageLimit` does not count our orders.
+- Local gotcha: `.env.local` has a redacted `PIT_TOKEN` placeholder that overrides the working one in `.env`, so GHL calls 401 in local dev.
+
+### Changed
+- Cart totals now paint from one `updateTotals()` instead of three separate places.
+- The cart's displayed tax still comes from `/api/quote-shipping` on the undiscounted cart (the charge itself is correct); fix the display in a follow-up.
+
 ## 2026-12-15 (Refunds & Returns page)
 
 ### Added

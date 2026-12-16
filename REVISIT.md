@@ -4,6 +4,22 @@ Items to address in future sessions.
 
 ---
 
+## Coupons — GHL product-limited coupons (2026-12-15)
+
+- [ ] **Store has no coupon code at all.** Nothing in `src/` reads, validates or applies a coupon. Build: look up the code in GHL (`GET /payments/coupon/list`, `altId`=`LOCATION_ID`, `altType=location`), apply the discount only to cart lines whose product ID is in the coupon's `productIds`, then re-validate server-side in `create-authorize-session.ts` so a tampered cart can't get the discount on other products.
+- [ ] **Confirmed in GHL:** coupons carry `productIds`, `usageLimit`/`usageCount`, `limitPerCustomer` (0/1), `startDate`/`endDate`, `status`, and recurring-payment fields (ignore: one-time products). A test coupon `TestCoupon` (code `2MHLU5M`, 5% off, limited to `6ab165ec791299e19f54c8e8` = Onboard Generators) exists.
+- [ ] **Confirm what an empty `productIds` means** (presumably all products) before relying on it.
+- [ ] **Redemption counting.** GHL only increments `usageCount` for its own checkout. Our Authorize.net orders won't count, so `authorize-webhook.ts` must record redemptions itself (a GHL coupon update call is untested).
+- [ ] **Once per customer** can only be enforced by checkout email (no accounts yet); a second email gets around it.
+- [x] **Fix the docs.** (done 2026-12-16: `docs/coupons.md` rewritten for GHL, old plan marked superseded.) Original note: `docs/ghl-coupon-integration-plan.md` wrongly says GHL can't limit coupons to products, and it disagrees with `docs/coupons.md` (custom KV store). Pick GHL as the source of truth and reconcile both.
+
+## Refund & Returns page (2026-12-15)
+
+- [ ] Update the return address (now 14305 Lelani Dr, Weeki Wachee, FL 34614) on the old faithfuljourneysolar.com `/refund_returns/` page, which still shows the Ocala address.
+- [ ] Check the policy wording still fits the store: 15-day window, 20% restocking fee.
+
+---
+
 ## Order Flow — ShipStation → GHL Opportunity Sync
 
 - [x] **A real, correlated ShipStation shipment is now created on every sale (2026-10-29).** `authorize-webhook.ts`'s `createShipStationShipment()` fires right after the GHL Opportunity is created — real customer name/email/address (from the transaction's `billTo`/`customer.email`), real weight/dimensions (matched from `products.json` against the transaction's line items), tagged with the GHL Opportunity id via **`external_shipment_id`** (not `external_order_id` — verified against the real API: `external_order_id` is a different field, for an order record in ShipStation's own UI, not for linking to our system). Verified the full request/response shape with a real test call against the live ShipStation API (`POST /v2/shipments` → `shipment_id`, `has_errors`, `external_shipment_id` echoed back correctly), then cancelled that test shipment. Does **not** purchase a label — Andrew still creates those manually in ShipStation, matching his existing flow.

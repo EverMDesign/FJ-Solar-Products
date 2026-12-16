@@ -1,3 +1,5 @@
+> **SUPERSEDED (2026-12-16).** This was the first plan and parts of it are wrong: GHL coupons *can* be limited to products (`productIds`), and the final design reads GHL live with no custom validation tables. The current, accurate description is in [`coupons.md`](./coupons.md). Kept only for history.
+
 # GHL Coupon Integration Plan
 
 **Status:** Planned (not yet implemented)  

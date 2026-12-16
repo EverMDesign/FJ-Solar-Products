@@ -39,12 +39,12 @@ import Layout from '../layouts/Layout.astro';
     if (!raw || items.length === 0) {
       showError('Your checkout session expired. Please go back to your cart and try again.');
     } else {
-      const { shippingCents, address } = JSON.parse(raw);
+      const { shippingCents, address, couponCode, email } = JSON.parse(raw);
 
       fetch('/api/create-authorize-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items, shippingCents, address }),
+        body: JSON.stringify({ items, shippingCents, address, couponCode, email }),
       })
         .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
         .then(({ ok, data }) => {

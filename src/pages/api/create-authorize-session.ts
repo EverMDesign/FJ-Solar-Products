@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
-import products from '../../data/products.json';
 import { calculateTaxCents } from '../../lib/tax';
+import { priceCartWithCoupon, priceLines, couponMarker, type PricedLine } from '../../lib/coupons';
 
 export const prerender = false;
 
@@ -39,46 +39,51 @@ export const POST: APIRoute = async ({ request, url }) => {
     return new Response(JSON.stringify({ error: 'Get a shipping rate before checking out.' }), { status: 400 });
   }
 
-  // Prices and variants always come from our own product data/cart, never trusted from the client.
-  let subtotal = 0;
-  const lineItem = items.map((item) => {
-    const product = products.find((p) => p.slug === item.slug);
-    if (!product || product.price === null) {
-      throw new Error(`Unknown or unavailable product: ${item.slug}`);
-    }
-
-    // If item has a variant, use its price; otherwise use product base price.
-    // Variant pricing comes from the cart (client sent it), but we trust
-    // our own product/variant definitions for the final price calculation.
-    let unitPrice = product.price;
-    let displayName = product.name;
-
-    if (item.variantName && item.variantOptionId) {
-      const variant = product.variants?.find((v) => v.optionId === item.variantOptionId);
-      if (variant) {
-        unitPrice = variant.price;
-        displayName = `${product.name} - ${variant.name}`;
+  // Prices always come from our own product data, never trusted from the client. If a promo
+  // code came with the request it is looked up and re-priced HERE, from scratch — the
+  // browser's idea of the discount is display-only.
+  const couponCode: string | null = body.couponCode || null;
+  const customerEmail: string = String(body.email || '').trim();
+  let pricedLines: PricedLine[];
+  let appliedCouponCode: string | null = null;
+  let discountCents = 0;
+  try {
+    if (couponCode) {
+      const result = await priceCartWithCoupon(couponCode, items, customerEmail);
+      if (!result.valid) {
+        return new Response(JSON.stringify({ error: result.error }), { status: 400, headers: { 'Content-Type': 'application/json' } });
       }
+      pricedLines = result.lines;
+      appliedCouponCode = result.code;
+      discountCents = result.discountCents;
+    } else {
+      pricedLines = priceLines(items);
     }
+  } catch (err) {
+    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : 'Could not price your cart.' }), { status: 400 });
+  }
 
-    subtotal += unitPrice * item.quantity;
+  const subtotalCents = pricedLines.reduce((sum, l) => sum + l.unitCents * l.quantity, 0);
+  const subtotal = subtotalCents / 100;
+  const lineItem = pricedLines.map((l) => {
+    const displayName = l.variantName ? `${l.name} - ${l.variantName}` : l.name;
     return {
       // Authorize.net caps itemId and name at 31 characters. itemId is slug or slug:variantId
       // for webhook reconstruction. Full untruncated name goes in productCode for GHL.
-      itemId: (item.variantOptionId ? `${item.slug}:${item.variantOptionId}` : product.slug).slice(0, 31),
+      itemId: (l.variantOptionId ? `${l.slug}:${l.variantOptionId}` : l.slug).slice(0, 31),
       name: displayName.slice(0, 31),
-      quantity: item.quantity,
-      unitPrice: unitPrice.toFixed(2),
+      quantity: l.quantity,
+      unitPrice: (l.unitCents / 100).toFixed(2),
       productCode: displayName, // Full untruncated name for GHL order notes
     };
   });
 
   const shippingAmount = shippingCents / 100;
-  // Recomputed server-side from our own trusted subtotal, never trusted from the client —
-  // only charged when shipping to a Florida address (see src/lib/tax.ts).
-  const taxCents = calculateTaxCents(Math.round(subtotal * 100), address.state);
+  // Recomputed server-side from the discounted subtotal — only charged when shipping to a
+  // Florida address (see src/lib/tax.ts).
+  const taxCents = calculateTaxCents(subtotalCents, address.state);
   const taxAmount = taxCents / 100;
-  const totalAmount = (subtotal + shippingAmount + taxAmount).toFixed(2);
+  const totalAmount = (subtotalCents / 100 + shippingAmount + taxAmount).toFixed(2);
   // Authorize.net's hosted-page API rejects `localhost` as a return/cancel URL
   // (E00013) — harmless in prod (never localhost there), but blocks local testing
   // entirely. Swap in the real prod domain for just this field when testing locally;
@@ -95,6 +100,9 @@ export const POST: APIRoute = async ({ request, url }) => {
       transactionRequest: {
         transactionType: 'authCaptureTransaction',
         amount: totalAmount,
+        // Carries the coupon to authorize-webhook.ts (which reads order.description back from
+        // getTransactionDetails). `order` must come before `lineItems` in the ordered schema.
+        ...(appliedCouponCode && { order: { description: couponMarker(appliedCouponCode, discountCents) } }),
         lineItems: { lineItem },
         // Authorize.net's JSON API still maps to an ordered XML schema — `tax` must
         // come before `shipping` in this object or the request is rejected with
@@ -115,6 +123,8 @@ export const POST: APIRoute = async ({ request, url }) => {
         // (the one used for the real ShipStation rate), there's no separate billing step.
         // Element order matters here (see the `tax`-before-`shipping` comment above) —
         // billTo must come before shipTo, confirmed against the real API's schema error.
+        // Locks the customer's email (the once-per-coupon check is keyed on it) — must come before billTo.
+        ...(appliedCouponCode && customerEmail && { customer: { email: customerEmail } }),
         billTo: {
           firstName: address.firstName || '',
           lastName: address.lastName || '',
@@ -160,7 +170,9 @@ export const POST: APIRoute = async ({ request, url }) => {
             // want this email regardless: it feeds the GHL contact, the ShipStation
             // shipment's ship_to.email, and authorize-webhook.ts's customer.email lookup.
             settingName: 'hostedPaymentCustomerOptions',
-            settingValue: JSON.stringify({ showEmail: true, requiredEmail: true }),
+            // With a coupon the email was already collected and checked on /cart/, so hide the field
+            // (customer.email above prefills it) — otherwise a second email could dodge once-per-customer.
+            settingValue: JSON.stringify({ showEmail: !(appliedCouponCode && customerEmail), requiredEmail: true }),
           },
           {
             // Hide shipping address on the Authorize.net form since we already
@@ -208,6 +220,8 @@ export const POST: APIRoute = async ({ request, url }) => {
     totalAmount: parseFloat(totalAmount),
     subtotal,
     taxCents,
+    couponCode: appliedCouponCode,
+    discountCents,
   }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },

@@ -21,6 +21,10 @@ import Layout from '../layouts/Layout.astro';
             <span>Subtotal</span>
             <span id="cart-subtotal" class="font-bold">$0.00</span>
           </div>
+          <div id="cart-discount-row" class="hidden flex justify-between text-green-700 mt-2">
+            <span id="cart-discount-label">Discount</span>
+            <span id="cart-discount" class="font-bold">-$0.00</span>
+          </div>
           <div class="flex justify-between text-fj-navy mt-2">
             <span>Shipping</span>
             <span id="cart-shipping" class="font-bold text-fj-navy/50">Not yet calculated</span>
@@ -32,6 +36,46 @@ import Layout from '../layouts/Layout.astro';
           <div class="flex justify-between text-fj-navy mt-2 pt-2 border-t border-fj-sand text-lg">
             <span class="font-bold">Total</span>
             <span id="cart-total" class="font-bold">$0.00</span>
+          </div>
+
+          <div id="coupon-section" class="hidden mt-6">
+            <form id="coupon-form" class="flex gap-2" novalidate>
+              <label for="coupon-input" class="sr-only">Promo code</label>
+              <input
+                id="coupon-input"
+                name="coupon"
+                placeholder="Promo code"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                class="flex-1 min-w-0 border border-fj-sand rounded px-3 py-2 text-sm uppercase placeholder:normal-case"
+              />
+              <button
+                type="submit"
+                id="apply-coupon-btn"
+                class="border-2 border-fj-navy-deep text-fj-navy font-heading font-bold uppercase tracking-wide text-sm px-4 py-2 rounded hover:bg-fj-navy-deep hover:text-fj-cream transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Apply
+              </button>
+            </form>
+            <div id="coupon-email-wrap" class="hidden mt-2">
+              <label for="coupon-email" class="sr-only">Email</label>
+              <input
+                id="coupon-email"
+                type="email"
+                placeholder="Your email (to confirm the code is available to you)"
+                autocomplete="email"
+                class="w-full border border-fj-sand rounded px-3 py-2 text-sm"
+              />
+            </div>
+            <p id="coupon-error" role="alert" class="hidden text-xs text-red-600 mt-1"></p>
+            <div id="coupon-applied" class="hidden mt-2 flex items-start justify-between gap-3 border border-green-200 bg-green-50 rounded px-3 py-2">
+              <div class="text-sm">
+                <p class="font-semibold text-green-800"><span id="coupon-applied-code"></span> applied</p>
+                <p id="coupon-applied-desc" class="text-xs text-green-700"></p>
+              </div>
+              <button type="button" id="remove-coupon-btn" class="text-xs text-fj-navy/50 hover:text-red-600 shrink-0">Remove</button>
+            </div>
           </div>
 
           <div id="country-selector" class="mt-6">
@@ -138,6 +182,156 @@ import Layout from '../layouts/Layout.astro';
 
     let shippingCents: number | null = null;
     let shippingAddress: Record<string, string> | null = null;
+    let taxCents = 0;
+
+    // --- Promo code -------------------------------------------------------------------
+    // The browser only ever holds the *result* of a validation (for display). The server
+    // re-validates the code at checkout, so nothing here is trusted for the charge.
+    // /api/validate-coupon contract (POST { code, items, email? }):
+    //   ok:   { valid: true,  code, description, discountCents, freeShipping? }
+    //   fail: { valid: false, error }
+    type AppliedCoupon = { code: string; description: string; discountCents: number; email: string };
+    let appliedCoupon: AppliedCoupon | null = null;
+
+    // TEMPORARY test flag: the promo box is hidden from customers until the first real coupon order
+    // is verified. Open /cart/?promo=1 to reveal it (remembered for this tab). Delete this block
+    // and the `hidden` class on #coupon-section to launch coupons for everyone.
+    if (new URLSearchParams(location.search).get('promo') === '1') sessionStorage.setItem('fj-promo', '1');
+    const promoEnabled = sessionStorage.getItem('fj-promo') === '1';
+    if (promoEnabled) document.getElementById('coupon-section')!.classList.remove('hidden');
+
+    const couponForm = document.getElementById('coupon-form') as HTMLFormElement;
+    const couponInput = document.getElementById('coupon-input') as HTMLInputElement;
+    const applyCouponBtn = document.getElementById('apply-coupon-btn') as HTMLButtonElement;
+    const couponErrorEl = document.getElementById('coupon-error')!;
+    const couponEmailWrap = document.getElementById('coupon-email-wrap')!;
+    const couponEmail = document.getElementById('coupon-email') as HTMLInputElement;
+    const couponAppliedEl = document.getElementById('coupon-applied')!;
+    const couponAppliedCodeEl = document.getElementById('coupon-applied-code')!;
+    const couponAppliedDescEl = document.getElementById('coupon-applied-desc')!;
+    const removeCouponBtn = document.getElementById('remove-coupon-btn') as HTMLButtonElement;
+    const discountRowEl = document.getElementById('cart-discount-row')!;
+    const discountLabelEl = document.getElementById('cart-discount-label')!;
+    const discountEl = document.getElementById('cart-discount')!;
+
+    const cartSubtotalCents = () => getCart().reduce((sum, i) => sum + dollarsToCents(i.price ?? 0) * i.quantity, 0);
+
+    // Single place that paints the money rows, so subtotal/discount/shipping/tax/total can't drift apart.
+    function updateTotals() {
+      const subtotalCents = cartSubtotalCents();
+      // never discount below $0
+      const discountCents = appliedCoupon ? Math.min(appliedCoupon.discountCents, subtotalCents) : 0;
+
+      subtotalEl.textContent = money(subtotalCents);
+
+      if (appliedCoupon && discountCents > 0) {
+        discountLabelEl.textContent = `Discount (${appliedCoupon.code})`;
+        discountEl.textContent = `-${money(discountCents)}`;
+        discountRowEl.classList.remove('hidden');
+      } else {
+        discountRowEl.classList.add('hidden');
+      }
+
+      if (taxCents > 0) {
+        taxEl.textContent = money(taxCents);
+        taxRowEl.classList.remove('hidden');
+      } else {
+        taxRowEl.classList.add('hidden');
+      }
+
+      totalEl.textContent = money(subtotalCents - discountCents + (shippingCents ?? 0) + taxCents);
+    }
+
+    function showCouponError(message: string) {
+      couponErrorEl.textContent = message;
+      couponErrorEl.classList.remove('hidden');
+      couponInput.classList.add('border-red-500');
+    }
+
+    function clearCouponError() {
+      couponErrorEl.classList.add('hidden');
+      couponInput.classList.remove('border-red-500');
+    }
+
+    function setAppliedCoupon(coupon: AppliedCoupon | null) {
+      appliedCoupon = coupon;
+      if (coupon) {
+        sessionStorage.setItem('fj-applied-coupon', JSON.stringify({ code: coupon.code, email: coupon.email }));
+        couponAppliedCodeEl.textContent = coupon.code;
+        couponAppliedDescEl.textContent = coupon.description;
+        couponAppliedEl.classList.remove('hidden');
+        couponForm.classList.add('hidden');
+        couponEmailWrap.classList.add('hidden');
+        couponInput.value = '';
+      } else {
+        sessionStorage.removeItem('fj-applied-coupon');
+        couponAppliedEl.classList.add('hidden');
+        couponForm.classList.remove('hidden');
+      }
+      updateTotals();
+    }
+
+    class NeedsEmailError extends Error {}
+
+    async function requestCoupon(code: string, email: string = ''): Promise<AppliedCoupon> {
+      const res = await fetch('/api/validate-coupon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          email,
+          items: getCart().map((i) => ({ slug: i.slug, variantOptionId: i.variantOptionId, quantity: i.quantity })),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.valid) {
+        if (data.needsEmail) throw new NeedsEmailError(data.error);
+        throw new Error(data.error || 'That promo code is not valid.');
+      }
+      return { code: data.code, description: data.description || '', discountCents: data.discountCents || 0, email };
+    }
+
+    couponForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearCouponError();
+      const code = couponInput.value.trim().toUpperCase();
+      if (!code) {
+        showCouponError('Enter a promo code.');
+        return;
+      }
+      applyCouponBtn.disabled = true;
+      applyCouponBtn.textContent = 'Checking…';
+      try {
+        const email = couponEmail.value.trim();
+        if (!couponEmailWrap.classList.contains('hidden') && !/^\S+@\S+\.\S+$/.test(email)) {
+          throw new NeedsEmailError('Enter a valid email address.');
+        }
+        setAppliedCoupon(await requestCoupon(code, email));
+      } catch (err) {
+        if (err instanceof NeedsEmailError) couponEmailWrap.classList.remove('hidden');
+        showCouponError(err instanceof Error ? err.message : 'Could not check that code. Try again.');
+      } finally {
+        applyCouponBtn.disabled = false;
+        applyCouponBtn.textContent = 'Apply';
+      }
+    });
+    couponInput.addEventListener('input', clearCouponError);
+    removeCouponBtn.addEventListener('click', () => {
+      clearCouponError();
+      setAppliedCoupon(null);
+    });
+
+    // Cart contents changed: the discount depends on what's in the cart, so ask again.
+    async function revalidateCoupon() {
+      if (!appliedCoupon) return;
+      const { code, email } = appliedCoupon;
+      try {
+        setAppliedCoupon(await requestCoupon(code, email));
+      } catch (err) {
+        setAppliedCoupon(null);
+        showCouponError(`${code} was removed: ${err instanceof Error ? err.message : 'no longer valid for this cart.'}`);
+      }
+    }
 
     // Handle country selection changes
     countrySelect.addEventListener('change', () => {
@@ -159,9 +353,9 @@ import Layout from '../layouts/Layout.astro';
       shippingCents = null;
       shippingEl.textContent = 'Not yet calculated';
       shippingEl.classList.add('text-fj-navy/50');
-      taxRowEl.classList.add('hidden');
+      taxCents = 0;
       checkoutBtn.disabled = true;
-      totalEl.textContent = money(dollarsToCents(getCart().reduce((sum, i) => sum + (i.price ?? 0) * i.quantity, 0)));
+      updateTotals();
     });
 
     function render() {
@@ -176,11 +370,8 @@ import Layout from '../layouts/Layout.astro';
       contentEl.classList.remove('hidden');
 
       itemsEl.innerHTML = '';
-      let subtotalCents = 0;
 
       cart.forEach((item: CartItem) => {
-        subtotalCents += dollarsToCents(item.price) * item.quantity;
-
         const row = document.createElement('div');
         row.className = 'flex items-center gap-4 py-4';
         row.innerHTML = `
@@ -196,15 +387,14 @@ import Layout from '../layouts/Layout.astro';
         itemsEl.appendChild(row);
       });
 
-      subtotalEl.textContent = money(subtotalCents);
-
       // cart changed shape since the last rate was quoted — force a fresh quote
       shippingCents = null;
       shippingEl.textContent = 'Not yet calculated';
       shippingEl.classList.add('text-fj-navy/50');
-      taxRowEl.classList.add('hidden');
+      taxCents = 0;
       checkoutBtn.disabled = true;
-      totalEl.textContent = money(subtotalCents);
+      updateTotals();
+      revalidateCoupon();
 
       itemsEl.querySelectorAll<HTMLInputElement>('.qty-input').forEach((input) => {
         input.addEventListener('change', () => {
@@ -335,18 +525,10 @@ import Layout from '../layouts/Layout.astro';
         shippingCents = data.shippingCents;
         shippingAddress = address;
 
-        // Use variant price if available, otherwise product base price from cart item
-        const subtotalCents = getCart().reduce((sum, i) => sum + dollarsToCents(i.price ?? 0) * i.quantity, 0);
-        const taxCents: number = data.taxCents || 0;
+        taxCents = data.taxCents || 0;
         shippingEl.textContent = money(shippingCents!);
         shippingEl.classList.remove('text-fj-navy/50');
-        if (taxCents > 0) {
-          taxEl.textContent = money(taxCents);
-          taxRowEl.classList.remove('hidden');
-        } else {
-          taxRowEl.classList.add('hidden');
-        }
-        totalEl.textContent = money(subtotalCents + shippingCents! + taxCents);
+        updateTotals();
         checkoutBtn.disabled = false;
       } catch (err) {
         shippingErrorEl.textContent = err instanceof Error ? err.message : 'Something went wrong.';
@@ -362,10 +544,30 @@ import Layout from '../layouts/Layout.astro';
       if (shippingCents === null || !shippingAddress) return;
       // checkout.astro needs this after a full page navigation, which can't carry
       // JS variables — getCart() alone isn't enough since it doesn't have the rate.
-      sessionStorage.setItem('fj-checkout-session', JSON.stringify({ shippingCents, address: shippingAddress }));
+      sessionStorage.setItem(
+        'fj-checkout-session',
+        JSON.stringify({
+          shippingCents,
+          address: shippingAddress,
+          couponCode: appliedCoupon?.code ?? null,
+          email: appliedCoupon?.email ?? null,
+        })
+      );
       window.location.href = '/checkout/';
     });
 
     render();
+
+    // Restore a code applied earlier in this tab (e.g. after a reload or coming back from checkout).
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('fj-applied-coupon') || 'null');
+      if (promoEnabled && saved?.code && getCart().length > 0) {
+        requestCoupon(saved.code, saved.email || '')
+          .then(setAppliedCoupon)
+          .catch(() => sessionStorage.removeItem('fj-applied-coupon'));
+      }
+    } catch {
+      sessionStorage.removeItem('fj-applied-coupon');
+    }
   </script>
 </Layout>

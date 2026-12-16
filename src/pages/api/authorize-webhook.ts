@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import crypto from 'node:crypto';
 import { SHIP_FROM, USPS_CARRIER_ID, USPS_GROUND_ADVANTAGE, DIMENSION_UNITS, findProductBySlugPrefix, normalizeUsState } from '../../lib/shipstation';
 import products from '../../data/products.json';
+import { parseCouponMarker, redeemedTag } from '../../lib/coupons';
 
 export const prerender = false;
 
@@ -220,6 +221,7 @@ async function addOrderNoteToContact(contactId: string, details: any, orderNumbe
   const phone = billTo.phoneNumber || '';
   const lineItems = getLineItems(transaction);
   const transId = transaction.transId || '(unknown)';
+  const coupon = parseCouponMarker(transaction.order?.description);
 
   // Use full untruncated names from item.productCode when available
   const itemLines = lineItems
@@ -275,6 +277,7 @@ async function addOrderNoteToContact(contactId: string, details: any, orderNumbe
     '',
     'Order Summary',
     `Subtotal: ${money(subtotalAmount)}`,
+    coupon && `Coupon: ${coupon.code} (-${money(coupon.discountCents / 100)})`,
     `Shipping: ${money(shippingAmount)}`,
     `Tax: ${money(taxAmount)}`,
     `Total: ${money(totalAmount)}`,
@@ -382,6 +385,7 @@ async function createShipStationShipment(details: any, orderNumber: string, oppo
   const shipTo = transaction.shipTo || billTo;
   const email = transaction.customer?.email || '';
   const lineItems = getLineItems(transaction);
+  const coupon = parseCouponMarker(transaction.order?.description);
 
   let totalWeightOz = 0;
   let declaredValue = 0;
@@ -401,7 +405,8 @@ async function createShipStationShipment(details: any, orderNumber: string, oppo
       if (!boxDimensions && product.dimensions) boxDimensions = product.dimensions;
       // Use GHL's SKU if available, fall back to product slug.
       const sku = product.sku || product.slug;
-      shipmentItems.push({ sku, name: product.name, quantity, unit_price: product.price || 0 });
+      // What the customer actually paid per unit (discounted when a coupon applied).
+      shipmentItems.push({ sku, name: product.name, quantity, unit_price: Number(item.unitPrice ?? product.price ?? 0) });
     } else {
       // Unknown/unmatched item — ship something rather than nothing, with a conservative guess.
       console.error('ShipStation shipment: could not match line item to a product', item.itemId);
@@ -436,6 +441,10 @@ async function createShipStationShipment(details: any, orderNumber: string, oppo
           // Format: "FJSP-XXXXX" — order number only. The shipment exists via the API (confirmed working —
           // correct weight/address) and appears in ShipStation's Orders UI with the order number linked.
           create_sales_order: true,
+          // Tells Andrew why the total is below list price (see parseCouponMarker in lib/coupons.ts).
+          ...(coupon && {
+            internal_notes: `Coupon ${coupon.code} applied: -$${(coupon.discountCents / 100).toFixed(2)} (item prices below are what the customer paid).`,
+          }),
           carrier_id: USPS_CARRIER_ID,
           service_code: USPS_GROUND_ADVANTAGE,
           insurance_provider: 'parcelguard',
@@ -487,6 +496,23 @@ async function createShipStationShipment(details: any, orderNumber: string, oppo
   }
 }
 
+// Remembers that this customer used a once-per-customer coupon: the tag lib/coupons.ts checks
+// (by email) before accepting the code again. Adding a tag is idempotent in GHL.
+async function tagCouponRedeemed(contactId: string, code: string): Promise<void> {
+  const API_BASE = import.meta.env.GHL_API_BASE || 'https://services.leadconnectorhq.com';
+  const res = await fetch(`${API_BASE}/contacts/${contactId}/tags`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${import.meta.env.PIT_TOKEN}`,
+      Version: '2021-07-28',
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ tags: [redeemedTag(code)] }),
+  });
+  if (!res.ok) console.error('GHL coupon tag failed:', res.status, await res.text());
+}
+
 export const POST: APIRoute = async ({ request }) => {
   const signatureKey = import.meta.env.AUTHORIZE_NET_SIGNATURE_KEY;
   const apiLoginId = import.meta.env.AUTHORIZE_NET_API_LOGIN_ID;
@@ -514,6 +540,8 @@ export const POST: APIRoute = async ({ request }) => {
       const orderNumber = deriveOrderNumber(rawTransId);
       const contactId = await upsertGhlContact(details, orderNumber);
       if (contactId) {
+        const coupon = parseCouponMarker(details?.transaction?.order?.description);
+        if (coupon) await tagCouponRedeemed(contactId, coupon.code);
         await addOrderNoteToContact(contactId, details, orderNumber);
         const opportunityId = await createNewOrderOpportunity(contactId, details, orderNumber);
         if (opportunityId) {
